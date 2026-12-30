@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Hospital website samples</title>
+<link rel="stylesheet" href="/shared/fonts.css"><link rel="stylesheet" href="/shared/kit.css">
+<style>
+:root{--k-ink:#1b1d22;--k-main:#1b1d22}body{font:400 18px/1.5 "Figtree Variable",sans-serif;color:#1b1d22;background:#eceef1}
+.w{width:min(760px,100% - 32px);margin-inline:auto;padding:32px 0 48px}h1{font-size:34px;line-height:1.1;letter-spacing:-.03em}h1+p{margin:8px 0 22px}
+form{background:#fff;padding:20px;border-radius:14px;display:grid;gap:14px;grid-template-columns:1fr 1fr}form label:first-child{grid-column:1/-1}
+li{background:#fff;border-radius:14px;margin-top:14px;display:grid;grid-template-columns:96px 1fr;gap:16px;padding:16px;align-items:center}li i{width:96px;height:96px;border-radius:12px;display:grid;place-items:center;overflow:hidden}li i img{width:auto;height:92%;max-width:none;align-self:end}
+h2{font-size:22px;line-height:1.15}li p{font-size:16px;line-height:1.4;margin:3px 0 10px}.a{display:flex;gap:8px;flex-wrap:wrap}.a>*{min-height:46px;padding:0 16px;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;text-decoration:none;font-size:16px}.a a{background:#1b1d22;color:#fff}.a button{box-shadow:inset 0 0 0 1.5px #1b1d2266}
+@media(max-width:520px){form{grid-template-columns:1fr}li{grid-template-columns:72px 1fr;gap:12px}li i{width:72px;height:72px;align-self:start}}
+</style>
+</head>
+<body><main class="w"><h1>Hospital website samples</h1><p>Type the hospital's details once. Every link below will open with that name.</p>
+<form id="f" onsubmit="return false"><label class="kit-f">Hospital name<input name="name" maxlength="48" autocomplete="off"></label><label class="kit-f">City<input name="city" maxlength="32" autocomplete="off"></label><label class="kit-f">Phone<input name="phone" maxlength="18" inputmode="tel" autocomplete="off"></label></form>
+<ul id="l"></ul></main>
+<div class="kit-say" id="s" role="status"></div>
+<script>
+const T=[["hospital","City hospital","Big hospital with many departments","#bcd6ff","woman"],["pharmacy","Pharmacy shop","Medical store with online bag","#bfe5d1","woman_ok"],["mother","Mother and child","Maternity and children hospital","#ffc4d2","mother"],["emergency","Emergency centre","Trauma and heart hospital","#1c4f8a","man_glasses"],["clinic","Clinic and lab","OPD, doctor and blood tests","#cbc3ff","man_blue"];
+const f=document.getElementById("f"),l=document.getElementById("l");try{Object.entries(JSON.parse(localStorage.getItem("h")||"{}")).forEach(([k,v])=>{if(f[k])f.elements[k].value=v})}catch{}
+const link=(k)=>{const p=new URLSearchParams([...new FormData(f)].filter(([,v])=>v.trim()));return `${location.origin}/${k}/${p.size?"?"+p:""}`};
+l.innerHTML=T.map(t=>`<li><i style="background:${t[3]}"><img src="/shared/people/${t[4]}.webp" alt=""></i><div><h2>${t[1]}</h2><p>${t[2]}</p><div class="a"><a data-k="${t[0]}" target="_blank" rel="noopener">Open</a><button data-s="${t[0]}">Share link</button></div></div></li>`).join("");
+const up=()=>{l.querySelectorAll("a").forEach(a=>a.href=link(a.dataset.k));try{localStorage.setItem("h",JSON.stringify(Object.fromEntries(new FormData(f))))}catch{}};f.oninput=up;up();
+l.onclick=async(e)=>{const b=e.target.closest("[data-s]");if(!b)return;const u=link(b.dataset.s);try{if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);const s=document.getElementById("s");s.textContent="Link copied.";s.classList.add("on");setTimeout(()=>s.classList.remove("on"),2500)}}catch{}};
+</script></body></html>

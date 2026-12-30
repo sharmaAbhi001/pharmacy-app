@@ -27,7 +27,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
                     <li key={c.name}>
                       <Link href={`${pathOf(lang, "medicines")}?type=${encodeURIComponent(c.name)}`} className="group block text-center no-underline">
                         <span className="flex aspect-square items-center justify-center rounded-2xl bg-mist group-hover:bg-tile">
-                          <ProductArt category={c.name} className="w-3/5" />
+                          <ProductArt category={c.name} className="w-[86%]" />
                         </span>
                         <span className="mt-2.5 block leading-tight font-semibold">{t.categoryNames[c.name] ?? c.name}</span>
                         <span className="text-[15px] text-muted">{t.countOf(c.count)}</span>
@@ -57,7 +57,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
                 {shop.phone && <a href={`tel:+91${shop.phone}`} className={cardButton}>{t.call}</a>}
                 {!shop.phone && shop.whatsapp && <a href={chat(shop.whatsapp)} {...out} className={cardButton}>{t.whatsapp}</a>}
               </Card>
-              <Card title={t.cards.redTitle} text={t.cards.red} look="bg-danger-bg" art={<ProductArt category="Tablets" needsPrescription className="w-28 shrink-0" />} />
+              <Card title={t.cards.redTitle} text={t.cards.red} look="bg-danger-bg" art={<ProductArt category="Tablets" needsPrescription className="w-36 shrink-0 sm:w-40" />} />
               <Card title={t.cards.visitTitle} text={[addressOf(shop) || t.soon, shop.hoursWeek && `${t.weekdays}: ${shop.hoursWeek}`, shop.hoursWeek && `${t.sunday}: ${shop.hoursSunday || t.closed}`].filter(Boolean).join("\n")} look="bg-mist">
                 {shop.address && <a href={mapLink(shop)} {...out} className={cardButton}>{t.directions}</a>}
               </Card>
@@ -112,7 +112,7 @@ function Hero({ shop, lang }: { shop: PublicShop; lang: Lang }) {
         // eslint-disable-next-line @next/next/no-img-element -- already small, and served from the database
         <img src={design.hero} alt="" fetchPriority="high" className="h-full max-h-[300px] w-full object-cover md:max-h-none md:min-h-[400px]" />
       ) : (
-        <div className="flex items-end justify-center px-6 max-md:hidden"><HeroArt className="w-full max-w-[520px]" /></div>
+        <div className="flex items-end justify-center max-md:-mt-8 md:pr-4"><HeroArt className="h-auto w-full max-w-[640px]" /></div>
       )}
     </section>
   );
@@ -125,7 +125,7 @@ function Product({ medicine: m, shop, lang }: { medicine: PublicMedicine; shop: 
     <li className="flex min-w-0 flex-col">
       <div className="relative flex aspect-[1/0.95] items-center justify-center rounded-2xl bg-mist">
         <span className="absolute top-2.5 left-2.5"><StockLabel medicine={m} t={t} /></span>
-        <ProductArt category={m.category} needsPrescription={m.needsPrescription} className="mt-6 w-[56%]" />
+        <ProductArt category={m.category} needsPrescription={m.needsPrescription} className="mt-5 w-[82%]" />
       </div>
       {m.mrp !== null && (
         <p className="mt-3 text-xl leading-tight font-bold">

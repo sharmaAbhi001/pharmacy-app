@@ -1,0 +1,22 @@
+@font-face{font-family:"Schibsted Grotesk Variable";src:url(/shared/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap;}
+@font-face{font-family:"Baloo 2 Variable";src:url(/shared/fonts/baloo-2-latin-wght-normal.woff2) format("woff2");font-weight:400 800;font-display:swap;}
+@font-face{font-family:"Fredoka Variable";src:url(/shared/fonts/fredoka-latin-wght-normal.woff2) format("woff2");font-weight:300 700;font-display:swap;}
+@font-face{font-family:"Figtree Variable";src:url(/shared/fonts/figtree-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-display:swap;}
+@font-face{font-family:"Anek Latin Variable";src:url(/shared/fonts/anek-latin-latin-standard-normal.woff2) format("woff2");font-weight:100 800;font-display:swap;font-stretch:75% 125%}
+@font-face{font-family:"Mukta";src:url(/shared/fonts/mukta-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;}
+@font-face{font-family:"Mukta";src:url(/shared/fonts/mukta-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;}
+@font-face{font-family:"Barlow";src:url(/shared/fonts/barlow-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;}
+@font-face{font-family:"Barlow";src:url(/shared/fonts/barlow-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap;}
+@font-face{font-family:"Barlow";src:url(/shared/fonts/barlow-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;}
+@font-face{font-family:"Barlow";src:url(/shared/fonts/barlow-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;}
+@font-face{font-family:"Barlow Condensed";src:url(/shared/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap;}
+@font-face{font-family:"Barlow Condensed";src:url(/shared/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;}
+@font-face{font-family:"Schibsted Grotesk Variable";src:url(/shared/fonts/rupee0.woff2) format("woff2");font-weight:400 900;unicode-range:U+20B9}
+@font-face{font-family:"Baloo 2 Variable";src:url(/shared/fonts/rupee1.woff2) format("woff2");font-weight:400 800;unicode-range:U+20B9}
+@font-face{font-family:"Anek Latin Variable";src:url(/shared/fonts/rupee2.woff2) format("woff2");font-weight:100 800;unicode-range:U+20B9;font-stretch:75% 125%}
+@font-face{font-family:"Mukta";src:url(/shared/fonts/rupee3.woff2) format("woff2");font-weight:400;unicode-range:U+20B9}
+@font-face{font-family:"Mukta";src:url(/shared/fonts/rupee4.woff2) format("woff2");font-weight:700;unicode-range:U+20B9}
+@font-face{font-family:"Rethink Sans Variable";src:url(/shared/fonts/rethink.woff2) format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Archivo Variable";src:url(/shared/fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"Archivo Variable";src:url(/shared/fonts/r_archivo.woff2) format("woff2");font-weight:100 900;unicode-range:U+20B9}
+@font-face{font-family:"Figtree Variable";src:url(/shared/fonts/r_figtree.woff2) format("woff2");font-weight:300 900;unicode-range:U+20B9}

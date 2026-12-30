@@ -1,0 +1,30 @@
+/* Reset and the parts every sample shares. Each site sets its own --k-* colours. */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:150px}
+body,h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0}
+ul,ol{list-style:none}fieldset{border:0;min-width:0}
+img,svg{display:block;max-width:100%}img{height:auto}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+a{color:inherit}body{overflow-x:clip}h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+:focus-visible{outline:3px solid var(--k-focus,#1a73e8);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.kit-sample{padding:14px 20px calc(14px + var(--k-bottom,0px));text-align:center;font-size:14px;background:var(--k-ink);color:#fff}
+.kit-say{position:fixed;left:50%;bottom:calc(22px + var(--k-bottom,0px));translate:-50% 20px;opacity:0;pointer-events:none;z-index:99;max-width:min(420px,calc(100vw - 32px));width:max-content;padding:13px 18px;border-radius:var(--k-r,10px);background:var(--k-ink);color:#fff;font-size:16px;line-height:1.35;transition:.25s}
+.kit-say.on{opacity:1;translate:-50% 0}
+.kit-dialog{border:0;padding:0;margin:auto;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border-radius:calc(var(--k-r,10px)*1.6);background:var(--k-paper,#fff);color:var(--k-ink)}
+.kit-dialog::backdrop{background:color-mix(in srgb,var(--k-ink) 62%,transparent)}
+.kit-dialog form,.kit-done{display:grid;gap:18px;padding:24px}
+.kit-top{display:flex;justify-content:space-between;gap:16px;align-items:start}
+.kit-dialog h2{font:var(--k-h,700 28px/1.1 inherit);font-size:28px;outline:0}
+.kit-x{width:44px;height:44px;margin:-8px -10px 0 0;text-align:center;font-size:18px;flex:none}
+.kit-dialog legend,.kit-f{font-weight:600;font-size:16px}
+.kit-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.kit-chips input{position:absolute;opacity:0;width:1px;height:1px}
+.kit-chips span{display:block;padding:10px 13px;border-radius:var(--k-r,10px);border:1.5px solid color-mix(in srgb,var(--k-ink) 28%,transparent);font-weight:500;font-size:16px;cursor:pointer}
+.kit-chips input:checked+span{background:var(--k-main);color:var(--k-on,#fff);border-color:var(--k-main)}
+.kit-chips input:focus-visible+span{outline:3px solid var(--k-focus,#1a73e8);outline-offset:2px}
+.kit-f{display:grid;gap:6px}
+.kit-f input,.kit-f select{min-height:50px;padding:0 14px;border-radius:var(--k-r,10px);border:1.5px solid color-mix(in srgb,var(--k-ink) 45%,transparent);background:#fff;font-weight:400;font-size:17px;width:100%}
+.kit-go{min-height:54px;padding:0 22px;text-align:center;border-radius:var(--k-r,10px);background:var(--k-main);color:var(--k-on,#fff);font-weight:700;font-size:18px}
+.kit-done dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;font-size:18px}.kit-done dt{opacity:.7}.kit-done dd{font-weight:600}

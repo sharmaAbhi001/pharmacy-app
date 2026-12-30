@@ -160,7 +160,7 @@ function Preview({ design, shopName, logo, hero }: { design: Design; shopName: s
             <span className="mt-3 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-bold text-on-accent">{siteText.en.seeAll}</span>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- a small preview */}
-          {hero ? <img src={hero} alt="" className="h-full max-h-60 w-full object-cover" /> : <HeroArt className="self-end px-2" />}
+          {hero ? <img src={hero} alt="" className="h-full max-h-60 w-full object-cover" /> : <HeroArt className="h-auto w-full self-end" />}
         </div>
       </div>
     </div>
