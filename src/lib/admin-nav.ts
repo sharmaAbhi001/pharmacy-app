@@ -25,6 +25,7 @@ const GROUPS: NavItem[][] = [
   [
     { label: "Pharmacists", href: "/admin/pharmacists", ownerOnly: true },
     { label: "Shop and licence", href: "/admin/shop", ownerOnly: true },
+    { label: "Website design", href: "/admin/design", ownerOnly: true },
     { label: "Staff", href: "/admin/staff", ownerOnly: true },
     { label: "Settings", href: "/admin/settings" },
   ],

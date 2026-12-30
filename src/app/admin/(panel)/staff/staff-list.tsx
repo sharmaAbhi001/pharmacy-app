@@ -35,7 +35,7 @@ function StaffItem({ person }: { person: StaffRow }) {
         </div>
         <span
           className={`rounded-[5px] px-2.5 py-0.5 text-[15px] font-semibold ${
-            person.isActive ? "bg-ok-bg text-leaf" : "bg-danger-bg text-danger"
+            person.isActive ? "bg-ok-bg text-ok" : "bg-danger-bg text-danger"
           }`}
         >
           {person.isActive ? "Can sign in" : "Blocked"}

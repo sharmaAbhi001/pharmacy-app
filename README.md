@@ -86,3 +86,7 @@ Staff can make bills and returns, take customer payments, enter purchases and ed
 - Purchases or sales from another state (IGST), and filing GST returns
 - More than one shop on one website. The data is already separated by shop, but the website always shows the first one
 - Online orders and payments
+
+## One app for many shops
+
+Nothing in the code names a shop. The name, logo, colours, banner, words, licence and stock all come from the database, and the owner changes them in **Shop and licence** and **Website design**. To set up another shop, make a new project in the hosting from this same repository, give it its own `MONGODB_URI` and `SETUP_CODE`, and open `/admin/setup`. Each shop has its own database, so no shop can ever see the bills or customers of another. A push to `main` updates all of them.

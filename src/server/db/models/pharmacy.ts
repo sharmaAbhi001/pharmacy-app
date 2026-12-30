@@ -20,6 +20,17 @@ const pharmacySchema = new Schema({
   showMrp: { type: Boolean, default: true },
   showQuantity: { type: Boolean, default: false },
   showHospitalPrices: { type: Boolean, default: false },
+  // How the website looks. See src/server/shop/design.ts
+  color: text,
+  accent: text,
+  notice: text,
+  noticeHi: text,
+  heroTitle: text,
+  heroTitleHi: text,
+  heroText: text,
+  heroTextHi: text,
+  logoVersion: text,
+  heroVersion: text,
   lastBillNumber: { type: Number, default: 0 },
   createdAt,
 });

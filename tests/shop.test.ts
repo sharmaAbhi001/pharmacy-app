@@ -11,6 +11,7 @@ import { saveMedicine, searchMedicines, getMedicine } from "@/server/medicines/s
 import { addShelfStock, cancelPurchase, PurchaseError, savePurchase, type PurchaseInput } from "@/server/purchases/service";
 import { monthReport, prescriptionRegister, salesCsv, toCsv } from "@/server/reports/service";
 import { imageType, savePharmacist, getPhoto, listPharmacists } from "@/server/shop/service";
+import { getDesign, getSiteImage, saveDesign } from "@/server/shop/design";
 import { checkImport, saveImport } from "@/server/stock/import";
 import { adjustBatch, listBatches } from "@/server/stock/service";
 import { addStock, batchOf, checkBooks, clearDb, medicineId, newShop, row, startDb, stopDb } from "./helpers";
@@ -343,5 +344,24 @@ describe("pharmacist photo", () => {
   });
   it("must be a real image", async () => {
     expect(imageType(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+  });
+});
+
+describe("website design", () => {
+  const png = Buffer.from("89504e470d0a1a0a0000000d", "hex");
+  const details = { color: "#0b4f8a", accent: "#ffc145", notice: "Open on Sunday", noticeHi: "", heroTitle: "", heroTitleHi: "", heroText: "", heroTextHi: "" };
+  it("belongs to one shop, and keeps a picture until it is removed", async () => {
+    await expect(saveDesign(staff, details, {})).rejects.toThrow("Only the owner");
+    await expect(saveDesign(owner, details, { logo: Buffer.from("<svg onload=alert(1)>") })).rejects.toThrow("JPG, PNG");
+    await saveDesign(owner, details, { logo: png });
+    await saveDesign(owner, { ...details, heroTitle: "Abhimedix" }, {});
+    const design = await getDesign(owner);
+    expect(design).toMatchObject({ color: "#0b4f8a", notice: "Open on Sunday", heroTitle: "Abhimedix", hero: null });
+    expect(design.logo).toMatch(/^\/site-image\/logo\?v=/);
+    expect(await getSiteImage(owner.pharmacyId, "logo")).toMatchObject({ type: "image/png" });
+    expect(await getDesign((await newShop()).owner)).toMatchObject({ color: "#0a5c43", logo: null });
+    await saveDesign(owner, details, { logo: null });
+    expect((await getDesign(owner)).logo).toBeNull();
+    expect(await getSiteImage(owner.pharmacyId, "logo")).toBeNull();
   });
 });

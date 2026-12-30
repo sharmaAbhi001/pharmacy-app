@@ -17,7 +17,7 @@ export function AdminMenu({ shopName, userName, groups, signOut }: Props) {
       <div className="flex items-start justify-between gap-3 px-3.5">
         <div className="min-w-0">
           <p className="text-xl font-bold leading-tight break-words">{shopName}</p>
-          <p className="mt-0.5 text-[15px] text-[#d6e8df]">Signed in as {userName}</p>
+          <p className="mt-0.5 text-[15px] text-leaf-soft">Signed in as {userName}</p>
         </div>
         <button
           type="button"

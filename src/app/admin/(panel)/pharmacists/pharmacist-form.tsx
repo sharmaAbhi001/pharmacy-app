@@ -73,7 +73,7 @@ export function PharmacistForm({ pharmacist }: { pharmacist?: PharmacistRow }) {
             // eslint-disable-next-line @next/next/no-img-element -- already small, and served from the database
             <img src={shown} alt={`Photo of ${pharmacist?.name ?? "the pharmacist"}`} className="aspect-[4/5] w-28 rounded-lg object-cover" />
           ) : (
-            <div className="flex aspect-[4/5] w-28 items-center justify-center rounded-lg bg-[#c9dcd1] text-[15px]">No photo yet</div>
+            <div className="flex aspect-[4/5] w-28 items-center justify-center rounded-lg bg-line text-[15px]">No photo yet</div>
           )}
           <label className="inline-flex min-h-12 cursor-pointer items-center rounded-[7px] border-[1.5px] border-leaf bg-white px-5 font-semibold text-leaf has-focus-visible:outline-3 has-focus-visible:outline-focus">
             Choose photo

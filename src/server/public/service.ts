@@ -1,10 +1,13 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connectDb } from "@/server/db/connect";
+import { oid } from "@/server/actor";
+import { Medicine } from "@/server/db/models/medicine";
 import { Pharmacist } from "@/server/db/models/pharmacist";
 import { Pharmacy } from "@/server/db/models/pharmacy";
 import { Sale } from "@/server/db/models/sale";
 import { allNames, searchMedicines, type MedicineFilter, type MedicineRow } from "@/server/medicines/service";
+import { toDesign, type Design } from "@/server/shop/design";
 import { toShop, type Shop } from "@/server/shop/service";
 import { lastStockUpdate } from "@/server/stock/service";
 
@@ -23,6 +26,7 @@ const siteCache = () => {
 export type PublicShop = Shop & {
   pharmacists: { id: string; name: string; regNumber: string; photo: string | null }[];
   updatedAt: string | null;
+  design: Design;
 };
 
 // One installation serves one shop, so the first shop is the website's shop.
@@ -45,6 +49,7 @@ export async function getSite(): Promise<PublicShop | null> {
       photo: p.photoConsent && p.photoVersion ? `/pharmacist-photo/${p._id}?v=${p.photoVersion}` : null,
     })),
     updatedAt: updated?.toISOString() ?? null,
+    design: toDesign(doc),
   };
 }
 
@@ -54,6 +59,7 @@ export type PublicMedicine = {
   brand: string;
   salt: string;
   maker: string;
+  category: string;
   unit: string;
   unitsPerPack: number;
   needsPrescription: boolean;
@@ -69,6 +75,7 @@ function toPublic(m: MedicineRow, shop: Shop): PublicMedicine {
     brand: m.brand,
     salt: m.salt,
     maker: m.maker,
+    category: m.category,
     unit: m.unit,
     unitsPerPack: m.unitsPerPack,
     needsPrescription: m.needsPrescription,
@@ -93,6 +100,22 @@ export async function searchPublic(shop: Shop, filter: Pick<MedicineFilter, "q" 
   return { ...result, rows: result.rows.map((m) => toPublic(m, shop)) };
 }
 
+// The types of medicine this shop has, the largest first.
+export async function getCategories(): Promise<{ name: string; count: number }[]> {
+  "use cache";
+  siteCache();
+  const shop = await getSite();
+  if (!shop) return [];
+  await connectDb();
+  const rows = await Medicine.aggregate<{ _id: string; count: number }>([
+    { $match: { pharmacyId: oid(shop.id), isListed: true } },
+    { $group: { _id: "$category", count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    { $limit: 6 },
+  ]);
+  return rows.map((r) => ({ name: r._id, count: r.count }));
+}
+
 // What people bought most in the last 30 days. A new shop sees the start of its list.
 export async function getPopular(): Promise<PublicMedicine[]> {
   "use cache";
@@ -109,14 +132,14 @@ export async function getPopular(): Promise<PublicMedicine[]> {
     { $sort: { bills: -1, _id: 1 } },
     { $limit: 20 },
   ]);
-  const base = { onlyListed: true, limit: 5 };
+  const base = { onlyListed: true, limit: 8 };
   const ids = top.map((t) => String(t._id));
   const best = ids.length ? (await searchMedicines({ pharmacyId: shop.id }, { ...base, ids, limit: 20 })).rows : [];
   best.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-  const rows = best.slice(0, 5);
-  if (rows.length < 5) {
-    const more = await searchMedicines({ pharmacyId: shop.id }, { ...base, show: "available", limit: 10 });
-    rows.push(...more.rows.filter((m) => !rows.some((r) => r.id === m.id)).slice(0, 5 - rows.length));
+  const rows = best.slice(0, 8);
+  if (rows.length < 8) {
+    const more = await searchMedicines({ pharmacyId: shop.id }, { ...base, show: "available", limit: 16 });
+    rows.push(...more.rows.filter((m) => !rows.some((r) => r.id === m.id)).slice(0, 8 - rows.length));
   }
   return rows.map((m) => toPublic(m, shop));
 }

@@ -7,7 +7,7 @@ export function FormMessage({ state }: { state: FormState }) {
     <p
       role={isError ? "alert" : "status"}
       className={`rounded-[7px] px-3.5 py-2.5 font-semibold ${
-        isError ? "bg-danger-bg text-danger" : "bg-ok-bg text-leaf"
+        isError ? "bg-danger-bg text-danger" : "bg-ok-bg text-ok"
       }`}
     >
       {state.message}

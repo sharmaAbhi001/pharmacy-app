@@ -8,6 +8,11 @@
   --color-leaf-dark: #063d2c;
   --color-mist: #eef4f0;
   --color-line: #cfddd5;
+  --color-leaf-soft: #d6e8df;
+  --color-tile: #e4eee8;
+  --color-accent: #f2b632;
+  --color-on-accent: #2b1f00;
+  --color-ok: #0a5c43; /* always green, whatever colour the shop picks */
   --color-edge: #7e9a8d;
   --color-ok-bg: #ddf0e6;
   --color-warn: #744600;

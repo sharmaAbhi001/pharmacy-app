@@ -9,13 +9,14 @@ import { Purchase } from "./purchase";
 import { Sale } from "./sale";
 import { SaleReturn } from "./sale-return";
 import { Session } from "./session";
+import { SiteImage } from "./site-image";
 import { StockCheck } from "./stock-check";
 import { StockMovement } from "./stock-movement";
 import { User } from "./user";
 
 const ALL = [
   Pharmacy, Pharmacist, User, Session, LoginAttempt, Medicine, Batch, StockMovement,
-  StockCheck, Party, LedgerEntry, Purchase, Sale, SaleReturn,
+  StockCheck, Party, LedgerEntry, Purchase, Sale, SaleReturn, SiteImage,
 ];
 
 // Creates collections and indexes. Safe to run again.

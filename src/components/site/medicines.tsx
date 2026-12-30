@@ -63,7 +63,7 @@ async function Results({ lang, shop, searchParams }: { lang: Lang; shop: PublicS
             {t.type}
             <select name="type" defaultValue={type ?? ""} className={box}>
               <option value="">{t.allTypes}</option>
-              {CATEGORIES.map((c) => <option key={c} lang="en">{c}</option>)}
+              {CATEGORIES.map((c) => <option key={c} value={c}>{t.categoryNames[c] ?? c}</option>)}
             </select>
           </label>
           <label className="flex min-h-13 cursor-pointer items-center gap-2.5 font-semibold">

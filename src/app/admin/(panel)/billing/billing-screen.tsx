@@ -170,7 +170,7 @@ export function BillingScreen() {
   return (
     <>
       {saved && (
-        <div role="status" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-ok-bg px-5 py-3.5 font-semibold text-leaf">
+        <div role="status" className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-ok-bg px-5 py-3.5 font-semibold text-ok">
           <span className="grow">Bill {saved.number} saved. Stock is updated here and on the website.</span>
           <a href={`/admin/print/${saved.id}`} target="_blank" className="inline-flex min-h-12 items-center rounded-[7px] bg-leaf px-5 text-white">
             Print bill
@@ -363,7 +363,7 @@ export function BillingScreen() {
             {sums.discount > 0 && <Row name="Discount" value={formatMoney(-sums.discount)} />}
             <Row name="GST included" value={formatMoney(sums.gst)} />
             {sums.roundOff !== 0 && <Row name="Round off" value={formatMoney(sums.roundOff)} />}
-            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-[#b4cbbe] pt-2.5 font-bold">
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-edge pt-2.5 font-bold">
               <dt className="text-xl">To pay</dt>
               <dd className="text-[32px] leading-tight">{formatMoney(sums.total)}</dd>
             </div>

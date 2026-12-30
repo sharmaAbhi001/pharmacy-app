@@ -1,5 +1,5 @@
 const looks = {
-  ok: "bg-ok-bg text-leaf",
+  ok: "bg-ok-bg text-ok",
   warn: "bg-warn-bg text-warn",
   danger: "bg-danger-bg text-danger",
 };

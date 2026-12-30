@@ -100,7 +100,7 @@ export function PurchaseForm({ medicines, suppliers, today, isOwner }: { medicin
       }}
     >
       {isSaved && (
-        <div role="status" className="mb-7 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-ok-bg px-5 py-4 font-semibold text-leaf">
+        <div role="status" className="mb-7 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl bg-ok-bg px-5 py-4 font-semibold text-ok">
           <span className="grow">{result.message} You can sell it now.</span>
           <LinkButton href="/admin/billing">Sell medicine</LinkButton>
           <Link href="/admin/medicines" className="py-2 underline">See all medicines</Link>
