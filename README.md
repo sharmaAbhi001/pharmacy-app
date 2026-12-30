@@ -3,7 +3,7 @@
 Website, stock and billing for one medical store. Built with Next.js 16, TypeScript, Tailwind CSS and MongoDB (Mongoose).
 
 - **Website** in English and Hindi: medicine search, licence, pharmacist, contact, QR poster
-- **Stock**: medicines, batches, expiry, Excel import, purchases, adjustments
+- **Stock**: medicines, batches, expiry, import from Excel, CSV or PDF, purchases, adjustments
 - **Billing**: barcode or name search, loose tablets, GST, discounts, returns, pay later
 - **Reports**: gross profit, GST summary, prescription register, files for the accountant
 

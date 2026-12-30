@@ -161,7 +161,7 @@ export function PurchaseForm({ medicines, suppliers, today }: { medicines: Medic
               Import supplier’s bill
               <input
                 type="file"
-                accept=".xlsx,.csv"
+                accept=".xlsx,.csv,.pdf"
                 className="sr-only"
                 onChange={(e) => {
                   importBill(e.target.files?.[0]);

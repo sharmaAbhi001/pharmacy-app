@@ -29,6 +29,8 @@ const NAMES: Record<ImportField, string[]> = {
 
 const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+export const fieldOf = (heading: string) => IMPORT_FIELDS.find((field) => NAMES[field].includes(clean(heading))) ?? null;
+
 export function readTable(table: string[][]): ImportRow[] | string {
   // Some files have a title above the column names, so look for the first row that has both.
   const at = table.slice(0, 15).findIndex((row) => {

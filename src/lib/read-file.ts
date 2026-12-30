@@ -12,8 +12,11 @@ export async function readImportFile(file: File): Promise<ImportRow[]> {
   } else if (/\.xlsx$/i.test(file.name)) {
     const { readSheet } = await import("read-excel-file/browser");
     table = (await readSheet(file)).map((row) => row.map(cellText));
+  } else if (/\.pdf$/i.test(file.name)) {
+    const { readPdf } = await import("./read-pdf");
+    table = await readPdf(file);
   } else {
-    throw new Error("Choose an Excel (.xlsx) or CSV file. Save an old .xls file as .xlsx first.");
+    throw new Error("Choose an Excel (.xlsx), CSV or PDF file. Save an old .xls file as .xlsx first.");
   }
   const rows = readTable(table);
   if (typeof rows === "string") throw new Error(rows);

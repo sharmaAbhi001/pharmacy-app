@@ -14,7 +14,7 @@ import { costOf, recordMovements, type Movement } from "./service";
 export const MAX_ROWS = 5000;
 
 export type ImportProblem = { row: number; field: ImportField; message: string };
-export type ImportChange = { medicine: string; batch: string; current: number | null; next: number };
+export type ImportChange = { medicine: string; batch: string; expiry: number; mrp: number; current: number | null; next: number };
 export type ImportCheck = { problems: ImportProblem[]; changes: ImportChange[]; same: number };
 
 type Existing = {
@@ -51,7 +51,7 @@ async function loadExisting(actor: Actor): Promise<Existing> {
 const pick = <T extends string>(list: readonly T[], text: string, other: T): T | null =>
   text ? (list.find((item) => item.toLowerCase() === text.toLowerCase().replace(/s$/, "") || item.toLowerCase() === text.toLowerCase()) ?? null) : other;
 
-function parseRows(rows: ImportRow[], existing: Existing) {
+function parseRows(rows: ImportRow[], existing: Existing, inPacks: boolean) {
   const problems: ImportProblem[] = [];
   const parsed: Parsed[] = [];
   const seen = new Set<string>();
@@ -132,7 +132,7 @@ function parseRows(rows: ImportRow[], existing: Existing) {
         given: new Set(IMPORT_FIELDS.filter((field) => row[field])),
         batchNo,
         expiry: expiry!,
-        quantity: quantity!,
+        quantity: quantity! * (inPacks ? unitsPerPack : 1),
         mrp: mrp!,
         ptr,
       });
@@ -150,24 +150,25 @@ function guard(actor: Actor, rows: ImportRow[]) {
 const isSame = (p: Parsed, b: { quantity: number; expiry: number; mrp: number; ptr: number }) =>
   b.quantity === p.quantity && b.expiry === p.expiry && b.mrp === p.mrp && (p.ptr === null || b.ptr === p.ptr);
 
-export async function checkImport(actor: Actor, rows: ImportRow[]): Promise<ImportCheck> {
+// Many billing programs count stock in strips, while this app counts single tablets.
+export async function checkImport(actor: Actor, rows: ImportRow[], inPacks = false): Promise<ImportCheck> {
   guard(actor, rows);
   const existing = await loadExisting(actor);
-  const { problems, parsed } = parseRows(rows, existing);
+  const { problems, parsed } = parseRows(rows, existing, inPacks);
   const changes: ImportChange[] = [];
   for (const p of parsed) {
     const batch = existing.batches.get(`${p.medicineKey}|${p.batchNo}`);
     if (batch && isSame(p, batch)) continue;
-    changes.push({ medicine: p.medicine.brand, batch: p.batchNo, current: batch?.quantity ?? null, next: p.quantity });
+    changes.push({ medicine: p.medicine.brand, batch: p.batchNo, expiry: p.expiry, mrp: p.mrp, current: batch?.quantity ?? null, next: p.quantity });
   }
   return { problems, changes, same: parsed.length - changes.length };
 }
 
 // The file is a stock count: each quantity replaces the one in the app.
 // Batches that are not in the file stay as they are.
-export async function saveImport(actor: Actor, rows: ImportRow[]): Promise<number> {
+export async function saveImport(actor: Actor, rows: ImportRow[], inPacks = false): Promise<number> {
   guard(actor, rows);
-  const { problems, parsed } = parseRows(rows, await loadExisting(actor));
+  const { problems, parsed } = parseRows(rows, await loadExisting(actor), inPacks);
   if (problems.length) throw new UserError("Some rows need a fix. Check the file again.");
   const pharmacyId = oid(actor.pharmacyId);
   let changed = 0;

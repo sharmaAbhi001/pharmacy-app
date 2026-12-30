@@ -41,8 +41,8 @@ describe("import", () => {
     const check = await checkImport(owner, [row({ quantity: "120" }), row({ batch: "DL9", quantity: "5" })]);
     expect(check.problems).toEqual([]);
     expect(check.changes).toEqual([
-      { medicine: "Dolo 650", batch: "DL1", current: 150, next: 120 },
-      { medicine: "Dolo 650", batch: "DL9", current: null, next: 5 },
+      { medicine: "Dolo 650", batch: "DL1", expiry: 209012, mrp: 3000, current: 150, next: 120 },
+      { medicine: "Dolo 650", batch: "DL9", expiry: 209012, mrp: 3000, current: null, next: 5 },
     ]);
     expect(await saveImport(owner, [row({ quantity: "120" }), row({ batch: "DL9", quantity: "5" })])).toBe(2);
     expect((await batchOf(owner, "DL1")).quantity).toBe(120);
@@ -58,6 +58,14 @@ describe("import", () => {
     expect(await Batch.countDocuments()).toBe(0);
   });
 
+  it("counts strips as tablets when the file counts strips", async () => {
+    const { owner } = await newShop();
+    const rows = [row({ quantity: "4" })];
+    expect((await checkImport(owner, rows, true)).changes[0].next).toBe(60);
+    await saveImport(owner, rows, true);
+    expect((await batchOf(owner, "DL1")).quantity).toBe(60);
+    expect((await checkImport(owner, rows, true)).same).toBe(1);
+  });
   it("reads pack sizes the way suppliers print them", async () => {
     await addStock(owner, { medicine: "Betadine", batch: "BT", pack: "1", unit: "", category: "" });
     expect((await searchMedicines(owner, { q: "betadine" })).rows[0]).toMatchObject({ unit: "piece", category: "Other" });

@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { FormMessage } from "@/components/ui/form-message";
+import { formatExpiry } from "@/lib/dates";
 import type { FormState } from "@/lib/form-state";
 import type { ImportField, ImportRow } from "@/lib/import-columns";
+import { formatMoney } from "@/lib/money";
 import { readImportFile } from "@/lib/read-file";
 import type { ImportCheck } from "@/server/stock/import";
 import { checkFile, saveFile } from "./actions";
@@ -20,13 +22,17 @@ const SHOWN = 50;
 export function ImportScreen() {
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ImportRow[]>([]);
+  const [inPacks, setInPacks] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [check, setCheck] = useState<ImportCheck | null>(null);
   const [message, setMessage] = useState<FormState>({ status: "idle" });
   const [pending, start] = useTransition();
 
-  function runCheck(next: ImportRow[]) {
+  const isPdf = /\.pdf$/i.test(fileName);
+
+  function runCheck(next: ImportRow[], packs = inPacks) {
     start(async () => {
-      const result = await checkFile(next);
+      const result = await checkFile(next, packs);
       if ("error" in result) {
         setCheck(null);
         setMessage({ status: "error", message: result.error });
@@ -42,6 +48,8 @@ export function ImportScreen() {
     setFileName(file.name);
     setCheck(null);
     setRows([]);
+    setShowAll(false);
+    setMessage({ status: "idle" });
     try {
       const next = await readImportFile(file);
       setRows(next);
@@ -53,7 +61,7 @@ export function ImportScreen() {
 
   function save() {
     start(async () => {
-      const result = await saveFile(rows);
+      const result = await saveFile(rows, inPacks);
       setMessage(result);
       if (result.status === "success") {
         setRows([]);
@@ -87,7 +95,7 @@ export function ImportScreen() {
         <div className="grow basis-72">
           <p className="text-xl font-bold">{fileName || "Choose your stock file"}</p>
           <p className="text-muted">
-            {rows.length ? `${rows.length} rows read. Drop another file here to replace it.` : "Excel (.xlsx) or CSV. You can also drop the file here."}
+            {rows.length ? `${rows.length} rows read. Drop another file here to replace it.` : "Excel (.xlsx), CSV or PDF. You can also drop the file here."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -95,7 +103,7 @@ export function ImportScreen() {
             {fileName ? "Choose another file" : "Choose file"}
             <input
               type="file"
-              accept=".xlsx,.csv"
+              accept=".xlsx,.csv,.pdf"
               className="sr-only"
               onChange={(e) => {
                 choose(e.target.files?.[0]);
@@ -111,7 +119,8 @@ export function ImportScreen() {
 
       {!rows.length && message.status !== "success" && (
         <div className="max-w-[68ch] text-muted">
-          <p>Write the quantity in single units: 150 for ten strips of 15. MRP and purchase price are for one pack.</p>
+          <p>The quantity can be in single tablets or in strips. You choose which after the file is read. MRP and purchase price are for one pack.</p>
+          <p className="mt-2">A PDF works when it was saved from billing software. A photo or scan of a page cannot be read.</p>
           <p className="mt-2">The quantity in the file replaces the quantity in the app. Batches that are not in the file stay as they are.</p>
         </div>
       )}
@@ -123,6 +132,38 @@ export function ImportScreen() {
         </div>
       )}
       {pending && !check && <p role="status">Checking the file</p>}
+
+      {rows.length > 0 && (
+        <fieldset disabled={pending}>
+          <legend className="text-xl font-bold">What does the quantity in this file count?</legend>
+          <div className="mt-2 flex flex-wrap gap-x-8">
+            {[
+              { value: false, label: "Single tablets, bottles or tubes" },
+              { value: true, label: "Strips or packs" },
+            ].map((option) => (
+              <label key={option.label} className="flex min-h-11 cursor-pointer items-center gap-2.5">
+                <input
+                  type="radio"
+                  name="count"
+                  className="size-5 accent-leaf"
+                  checked={inPacks === option.value}
+                  onChange={() => {
+                    setInPacks(option.value);
+                    runCheck(rows, option.value);
+                  }}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {rows.length > 0 && isPdf && (
+        <p className="max-w-[68ch] rounded-xl bg-mist p-4 font-semibold">
+          {rows.length} rows were read from the PDF. A PDF can be read wrongly, so compare the rows, batches and expiry dates with it before you save.
+        </p>
+      )}
 
       {check && badRows.length > 0 && (
         <section>
@@ -190,19 +231,23 @@ export function ImportScreen() {
           {check.same > 0 && <p className="mt-1 text-muted">{check.same} already match the app.</p>}
           {check.changes.length > 0 && (
             <div className="table-box mt-4">
-              <table className="table min-w-[560px]">
+              <table className="table min-w-[720px]">
                 <thead>
                   <tr>
                     <th scope="col">Medicine and batch</th>
+                    <th scope="col">Expiry</th>
+                    <th scope="col" className="num">MRP</th>
                     <th scope="col" className="num">Now</th>
                     <th scope="col" className="num">In the file</th>
                     <th scope="col">Change</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {check.changes.slice(0, SHOWN).map((c) => (
+                  {check.changes.slice(0, showAll ? undefined : SHOWN).map((c) => (
                     <tr key={`${c.medicine}|${c.batch}`}>
                       <th scope="row">{c.medicine}, {c.batch}</th>
+                      <td>{formatExpiry(c.expiry)}</td>
+                      <td className="num">{formatMoney(c.mrp)}</td>
                       <td className="num">{c.current ?? "Not listed"}</td>
                       <td className="num">{c.next}</td>
                       <td><ChangeChip current={c.current} next={c.next} /></td>
@@ -212,7 +257,14 @@ export function ImportScreen() {
               </table>
             </div>
           )}
-          {check.changes.length > SHOWN && <p className="mt-3 text-muted">Showing {SHOWN} of {check.changes.length}</p>}
+          {check.changes.length > SHOWN && !showAll && (
+            <div className="mt-3 flex flex-wrap items-center gap-4">
+              <p className="text-muted">Showing {SHOWN} of {check.changes.length}</p>
+              <Button type="button" look="secondary" onClick={() => setShowAll(true)}>
+                Show all
+              </Button>
+            </div>
+          )}
           <Button type="button" onClick={save} disabled={pending || badRows.length > 0} className="mt-5">
             {pending ? "Please wait" : "Save stock"}
           </Button>
