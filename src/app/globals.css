@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Anek Latin Variable", "Anek Devanagari Variable", sans-serif;
+  --color-ink: #12332a;
+  --color-muted: #4a665b;
+  --color-leaf: #0a5c43;
+  --color-leaf-dark: #063d2c;
+  --color-mist: #eef4f0;
+  --color-line: #cfddd5;
+  --color-edge: #7e9a8d;
+  --color-ok-bg: #ddf0e6;
+  --color-warn: #744600;
+  --color-warn-bg: #ffefc9;
+  --color-danger: #8a1a22;
+  --color-danger-bg: #f9e0e0;
+  --color-focus: #e0a21b;
+}
+
+body {
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Tables scroll sideways inside .table-box on a small screen. */
+.table-box {
+  position: relative; /* keeps hidden labels inside the scrolling area */
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: middle;
+}
+.table thead th {
+  background: var(--color-mist);
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.table tbody tr {
+  border-bottom: 1px solid var(--color-line);
+}
+.table tbody tr:last-child {
+  border-bottom: 0;
+}
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

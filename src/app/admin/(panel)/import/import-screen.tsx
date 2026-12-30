@@ -1,0 +1,230 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Button, LinkButton } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
+import { FormMessage } from "@/components/ui/form-message";
+import type { FormState } from "@/lib/form-state";
+import type { ImportField, ImportRow } from "@/lib/import-columns";
+import { readImportFile } from "@/lib/read-file";
+import type { ImportCheck } from "@/server/stock/import";
+import { checkFile, saveFile } from "./actions";
+
+const TITLES: Partial<Record<ImportField, string>> = {
+  medicine: "Medicine", salt: "Salt", category: "Type", unit: "Unit", pack: "Pack size", batch: "Batch", expiry: "Expiry",
+  quantity: "Quantity", mrp: "MRP", price: "Purchase price", gst: "GST", prescription: "Prescription", barcode: "Barcode",
+};
+const ALWAYS: ImportField[] = ["medicine", "batch", "expiry", "quantity", "mrp"];
+const SHOWN = 50;
+
+export function ImportScreen() {
+  const [fileName, setFileName] = useState("");
+  const [rows, setRows] = useState<ImportRow[]>([]);
+  const [check, setCheck] = useState<ImportCheck | null>(null);
+  const [message, setMessage] = useState<FormState>({ status: "idle" });
+  const [pending, start] = useTransition();
+
+  function runCheck(next: ImportRow[]) {
+    start(async () => {
+      const result = await checkFile(next);
+      if ("error" in result) {
+        setCheck(null);
+        setMessage({ status: "error", message: result.error });
+      } else {
+        setCheck(result);
+        setMessage({ status: "idle" });
+      }
+    });
+  }
+
+  async function choose(file: File | undefined) {
+    if (!file) return;
+    setFileName(file.name);
+    setCheck(null);
+    setRows([]);
+    try {
+      const next = await readImportFile(file);
+      setRows(next);
+      runCheck(next);
+    } catch (error) {
+      setMessage({ status: "error", message: error instanceof Error ? error.message : "This file could not be read." });
+    }
+  }
+
+  function save() {
+    start(async () => {
+      const result = await saveFile(rows);
+      setMessage(result);
+      if (result.status === "success") {
+        setRows([]);
+        setCheck(null);
+        setFileName("");
+      }
+    });
+  }
+
+  const badRows = check ? [...new Set(check.problems.map((p) => p.row))] : [];
+  const columns = check
+    ? (Object.keys(TITLES) as ImportField[]).filter((f) => ALWAYS.includes(f) || check.problems.some((p) => p.field === f))
+    : [];
+  const drop = (list: number[]) => {
+    const next = rows.filter((_, i) => !list.includes(i));
+    setRows(next);
+    if (next.length) runCheck(next);
+    else setCheck(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <section
+        className="flex flex-wrap items-center justify-between gap-5 rounded-xl border-2 border-dashed border-edge p-6"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          choose(e.dataTransfer.files[0]);
+        }}
+      >
+        <div className="grow basis-72">
+          <p className="text-xl font-bold">{fileName || "Choose your stock file"}</p>
+          <p className="text-muted">
+            {rows.length ? `${rows.length} rows read. Drop another file here to replace it.` : "Excel (.xlsx) or CSV. You can also drop the file here."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <label className="inline-flex min-h-12 cursor-pointer items-center rounded-[7px] bg-leaf px-5 font-semibold text-white has-focus-visible:outline-3 has-focus-visible:outline-focus">
+            {fileName ? "Choose another file" : "Choose file"}
+            <input
+              type="file"
+              accept=".xlsx,.csv"
+              className="sr-only"
+              onChange={(e) => {
+                choose(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <a href="/stock-sample.xlsx" download className="inline-flex min-h-12 items-center rounded-[7px] border-[1.5px] border-leaf px-5 font-semibold text-leaf">
+            Download sample file
+          </a>
+        </div>
+      </section>
+
+      {!rows.length && message.status !== "success" && (
+        <div className="max-w-[68ch] text-muted">
+          <p>Write the quantity in single units: 150 for ten strips of 15. MRP and purchase price are for one pack.</p>
+          <p className="mt-2">The quantity in the file replaces the quantity in the app. Batches that are not in the file stay as they are.</p>
+        </div>
+      )}
+
+      <FormMessage state={message} />
+      {message.status === "success" && (
+        <div>
+          <LinkButton href="/admin/stock">See stock by batch</LinkButton>
+        </div>
+      )}
+      {pending && !check && <p role="status">Checking the file</p>}
+
+      {check && badRows.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-bold">
+            {badRows.length === 1 ? "Fix 1 row before you save" : `Fix ${badRows.length} rows before you save`}
+          </h2>
+          <p className="mt-1 mb-4 text-muted">Correct them here, or leave them out of this import.</p>
+          <div className="table-box">
+            <table className="table" style={{ minWidth: 120 + columns.length * 130 }}>
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  {columns.map((f) => (
+                    <th key={f} scope="col">{TITLES[f]}</th>
+                  ))}
+                  <th scope="col"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {badRows.slice(0, SHOWN).map((index) => (
+                  <tr key={index}>
+                    <th scope="row">{index + 1}</th>
+                    {columns.map((field) => {
+                      const problem = check.problems.find((p) => p.row === index && p.field === field);
+                      return (
+                        <td key={field} className="align-top">
+                          <input
+                            aria-label={`Row ${index + 1}, ${TITLES[field]}`}
+                            aria-invalid={problem ? true : undefined}
+                            value={rows[index]?.[field] ?? ""}
+                            onChange={(e) => setRows(rows.map((r, i) => (i === index ? { ...r, [field]: e.target.value } : r)))}
+                            className={`min-h-11 w-full rounded-[7px] border bg-white px-2.5 ${problem ? "border-2 border-danger" : "border-edge"}`}
+                          />
+                          {problem && <p className="mt-1 text-[15px] leading-tight font-semibold text-danger">{problem.message}</p>}
+                        </td>
+                      );
+                    })}
+                    <td className="align-top">
+                      <button type="button" onClick={() => drop([index])} disabled={pending} className="min-h-11 cursor-pointer font-semibold text-leaf underline">
+                        Leave out
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {badRows.length > SHOWN && <p className="mt-3 text-muted">Showing the first {SHOWN}. The rest appear after these are fixed.</p>}
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Button type="button" onClick={() => runCheck(rows)} disabled={pending}>
+              Check again
+            </Button>
+            <Button type="button" look="secondary" onClick={() => drop(badRows)} disabled={pending}>
+              {badRows.length === 1 ? "Leave out this row" : `Leave out all ${badRows.length} rows`}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {check && (
+        <section>
+          <h2 className="text-2xl font-bold">
+            {check.changes.length === 0 ? "No changes found" : `${check.changes.length} ${check.changes.length === 1 ? "batch" : "batches"} will change`}
+          </h2>
+          {check.same > 0 && <p className="mt-1 text-muted">{check.same} already match the app.</p>}
+          {check.changes.length > 0 && (
+            <div className="table-box mt-4">
+              <table className="table min-w-[560px]">
+                <thead>
+                  <tr>
+                    <th scope="col">Medicine and batch</th>
+                    <th scope="col" className="num">Now</th>
+                    <th scope="col" className="num">In the file</th>
+                    <th scope="col">Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {check.changes.slice(0, SHOWN).map((c) => (
+                    <tr key={`${c.medicine}|${c.batch}`}>
+                      <th scope="row">{c.medicine}, {c.batch}</th>
+                      <td className="num">{c.current ?? "Not listed"}</td>
+                      <td className="num">{c.next}</td>
+                      <td><ChangeChip current={c.current} next={c.next} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {check.changes.length > SHOWN && <p className="mt-3 text-muted">Showing {SHOWN} of {check.changes.length}</p>}
+          <Button type="button" onClick={save} disabled={pending || badRows.length > 0} className="mt-5">
+            {pending ? "Please wait" : "Save stock"}
+          </Button>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function ChangeChip({ current, next }: { current: number | null; next: number }) {
+  if (current === null) return <Chip look="ok">New batch</Chip>;
+  if (next === 0 && current > 0) return <Chip look="danger">Out of stock</Chip>;
+  if (next === current) return <Chip look="ok">Price or expiry</Chip>;
+  return next > current ? <Chip look="ok">{next - current} more</Chip> : <Chip look="warn">{current - next} fewer</Chip>;
+}
