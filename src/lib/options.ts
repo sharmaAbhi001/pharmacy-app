@@ -4,6 +4,14 @@ export const CATEGORIES = [
 export const UNITS = [
   "tablet", "capsule", "bottle", "tube", "sachet", "vial", "ampoule", "inhaler", "piece",
 ] as const;
+// What one of each type is usually sold as.
+export const UNIT_OF: Record<(typeof CATEGORIES)[number], (typeof UNITS)[number]> = {
+  Tablets: "tablet", Capsules: "capsule", Syrups: "bottle", Injections: "vial", Drops: "bottle", "Skin care": "tube",
+  Powders: "sachet", Inhalers: "inhaler", "Medical items": "piece", Other: "piece",
+};
+// Reads 15, 15's, 15 tablets and 10x15. Something like "100 ml" is not a count, so it gives 0.
+export const packSize = (text: string) => Number(text.trim().match(/^(?:\d+\s*[x*]\s*)?(\d+)\s*(?:['’]?s|tab\w*|cap\w*)?$/i)?.[1] ?? 0);
+
 export const GST_RATES = [0, 5, 18] as const;
 
 export const PAY_METHODS = { CASH: "Cash", UPI: "UPI", CARD: "Card", DUE: "Pay later" } as const;

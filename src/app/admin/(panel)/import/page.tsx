@@ -3,11 +3,11 @@ import { OwnerOnly, PageBody } from "@/components/admin/page-body";
 import { requireUser } from "@/server/auth/current-user";
 import { ImportScreen } from "./import-screen";
 
-export const metadata: Metadata = { title: "Import stock" };
+export const metadata: Metadata = { title: "Import the full stock list" };
 
 export default function ImportPage() {
   return (
-    <PageBody title="Import stock">
+    <PageBody title="Import the full stock list">
       <Import />
     </PageBody>
   );

@@ -15,12 +15,6 @@ export default function DashboardPage() {
   return (
     <PageBody
       title="Dashboard"
-      actions={
-        <>
-          <LinkButton look="secondary" href="/admin/purchases/new">New purchase</LinkButton>
-          <LinkButton href="/admin/billing">New bill</LinkButton>
-        </>
-      }
     >
       <Dashboard />
     </PageBody>
@@ -35,6 +29,10 @@ async function Dashboard() {
   const isOwner = user.role === "OWNER";
   return (
     <>
+      <div className="mb-6 grid gap-3 sm:grid-cols-2">
+        <Task href="/admin/billing" title="Sell medicine" text="Make a bill for a customer" isMain />
+        <Task href="/admin/purchases/new" title="Add stock" text="Put new medicines in the app" />
+      </div>
       <p className="mb-5 text-lg">
         <strong>{d.today.count === 1 ? "1 bill" : `${d.today.count} bills`} today, {formatMoney(d.today.total)}.</strong>{" "}
         {d.customersOwe > 0 && <>Customers owe you {formatMoney(d.customersOwe)}. <Link href="/admin/dues" className="text-leaf underline">See dues</Link></>}
@@ -52,11 +50,11 @@ async function Dashboard() {
               ? d.isFresh
                 ? `Last updated on ${formatDate(d.updated)}. If nothing changes, confirm again by ${formatDate(d.nextUpdate)}.`
                 : `Last updated on ${formatDate(d.updated)}. The website must be updated every week.`
-              : isOwner ? "Import your stock file to add every medicine at once." : "Ask the owner to import the stock file."}
+              : isOwner ? "Type in your medicines with Add stock, or import your full list from a file." : "Press Add stock and type in a supplier’s bill."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          {isOwner && <LinkButton href="/admin/import">Import stock file</LinkButton>}
+          {isOwner && <LinkButton href="/admin/import">Import the full list</LinkButton>}
           {d.updated && (
             <form action={confirmUnchanged}>
               <Button type="submit" look="secondary">Stock is unchanged</Button>
@@ -125,6 +123,13 @@ async function Dashboard() {
     </>
   );
 }
+
+const Task = ({ href, title, text, isMain }: { href: string; title: string; text: string; isMain?: boolean }) => (
+  <Link href={href} className={`flex min-h-24 flex-col justify-center rounded-xl border-2 border-leaf px-6 py-4 no-underline ${isMain ? "bg-leaf text-white hover:bg-leaf-dark" : "bg-white text-leaf hover:bg-mist"}`}>
+    <span className="text-[26px] leading-tight font-bold">{title}</span>
+    <span>{text}</span>
+  </Link>
+);
 
 const Heading = ({ title, href, more }: { title: string; href: string; more: string }) => (
   <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">

@@ -4,7 +4,7 @@ import { connectDb } from "@/server/db/connect";
 import { Pharmacist } from "@/server/db/models/pharmacist";
 import { Pharmacy } from "@/server/db/models/pharmacy";
 import { Sale } from "@/server/db/models/sale";
-import { searchMedicines, type MedicineFilter, type MedicineRow } from "@/server/medicines/service";
+import { allNames, searchMedicines, type MedicineFilter, type MedicineRow } from "@/server/medicines/service";
 import { toShop, type Shop } from "@/server/shop/service";
 import { lastStockUpdate } from "@/server/stock/service";
 
@@ -79,9 +79,17 @@ function toPublic(m: MedicineRow, shop: Shop): PublicMedicine {
   };
 }
 
-export async function searchPublic(shop: Shop, filter: Pick<MedicineFilter, "q" | "category" | "show" | "page">) {
+async function getNames(pharmacyId: string) {
+  "use cache";
+  siteCache();
   await connectDb();
-  const result = await searchMedicines({ pharmacyId: shop.id }, { ...filter, onlyListed: true });
+  return allNames(pharmacyId, true);
+}
+
+export async function searchPublic(shop: Shop, filter: Pick<MedicineFilter, "q" | "category" | "show" | "page" | "limit">) {
+  const names = filter.q?.trim() ? await getNames(shop.id) : undefined;
+  await connectDb();
+  const result = await searchMedicines({ pharmacyId: shop.id }, { ...filter, names, onlyListed: true });
   return { ...result, rows: result.rows.map((m) => toPublic(m, shop)) };
 }
 

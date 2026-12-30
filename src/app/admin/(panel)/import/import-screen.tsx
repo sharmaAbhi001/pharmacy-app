@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -119,6 +120,9 @@ export function ImportScreen() {
 
       {!rows.length && message.status !== "success" && (
         <div className="max-w-[68ch] text-muted">
+          <p className="mb-2 text-ink">
+            Use this for one file with everything in your shop. For a new supplier’s bill, use <Link href="/admin/purchases/new" className="font-semibold text-leaf underline">Add stock</Link>.
+          </p>
           <p>The quantity can be in single tablets or in strips. You choose which after the file is read. MRP and purchase price are for one pack.</p>
           <p className="mt-2">A PDF works when it was saved from billing software. A photo or scan of a page cannot be read.</p>
           <p className="mt-2">The quantity in the file replaces the quantity in the app. Batches that are not in the file stay as they are.</p>

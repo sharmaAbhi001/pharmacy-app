@@ -8,7 +8,7 @@ import { Party } from "@/server/db/models/party";
 import { Sale } from "@/server/db/models/sale";
 import { listDues, recordPayment } from "@/server/dues/service";
 import { saveMedicine, searchMedicines, getMedicine } from "@/server/medicines/service";
-import { cancelPurchase, PurchaseError, savePurchase, type PurchaseInput } from "@/server/purchases/service";
+import { addShelfStock, cancelPurchase, PurchaseError, savePurchase, type PurchaseInput } from "@/server/purchases/service";
 import { monthReport, prescriptionRegister, salesCsv, toCsv } from "@/server/reports/service";
 import { imageType, savePharmacist, getPhoto, listPharmacists } from "@/server/shop/service";
 import { checkImport, saveImport } from "@/server/stock/import";
@@ -83,8 +83,9 @@ describe("import", () => {
     const rows = Array.from({ length: 3000 }, (_, i) => row({ medicine: `Med ${i % 1500}`, batch: `B${i}` }));
     expect(await saveImport(owner, rows)).toBe(3000);
     const found = await searchMedicines(owner, { q: "med 149", show: "available" });
-    // 149, 1149 and 1490 to 1499
-    expect(found.total).toBe(12);
+    // 149, then 1490 to 1499
+    expect(found.rows[0].brand).toBe("Med 149");
+    expect(found.total).toBe(11);
   });
 });
 
@@ -102,6 +103,13 @@ describe("medicines", () => {
 });
 
 describe("billing", () => {
+  it("marks a similar name as a guess, so Enter does not add it", async () => {
+    await addStock(owner, {});
+    expect((await searchToSell(staff, "dolo"))[0].isGuess).toBe(false);
+    expect((await searchToSell(staff, "paracitamol"))[0]).toMatchObject({ brand: "Dolo 650", isGuess: true });
+    expect((await searchToSell(staff, "crocin"))[0]).toMatchObject({ brand: "Dolo 650", sameSalt: true });
+  });
+
   it("takes stock from the batch and copies the price into the bill", async () => {
     await addStock(owner, {});
     const { id, number } = await saveSale(staff, sale([{ batchId: (await batchOf(owner, "DL1")).id, qty: 15 }], 3000));
@@ -219,6 +227,8 @@ describe("returns and dues", () => {
   });
 });
 
+const medicineCount = async () => (await searchMedicines(owner, {})).total;
+
 describe("purchases", () => {
   it("adds free packs to stock, lowers the cost and adds to the supplier's due", async () => {
     await addStock(owner, {});
@@ -238,7 +248,28 @@ describe("purchases", () => {
     const bad = { medicine: "Unknown", batch: "", expiry: "01/2020", packs: "0", free: "", rate: "40", discount: "", mrp: "30" };
     const error = await savePurchase(staff, purchase({ rows: [bad] })).catch((e) => e);
     expect(error).toBeInstanceOf(PurchaseError);
-    expect(error.problems.map((p: { field: string }) => p.field)).toEqual(["medicine", "batch", "expiry", "packs", "rate"]);
+    expect(error.problems.map((p: { field: string }) => p.field)).toEqual(["salt", "pack", "batch", "expiry", "packs", "rate"]);
+    expect(await medicineCount()).toBe(1);
+  });
+
+  it("adds a new medicine together with its stock", async () => {
+    const line = { medicine: "Azithral  500", batch: "a1", expiry: "12/2090", packs: "4", free: "", rate: "85", discount: "", mrp: "119", salt: "Azithromycin 500 mg", pack: "5's", category: "Tablets", prescription: "Yes" };
+    await savePurchase(staff, purchase({ rows: [line, { ...line, batch: "a2" }] }));
+    const { rows } = await searchMedicines(owner, { q: "azithral" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ brand: "Azithral 500", unit: "tablet", unitsPerPack: 5, quantity: 40, needsPrescription: true, mrp: 11900 });
+    expect(await checkBooks()).toEqual([]);
+  });
+
+  it("adds stock that was already on the shelf, with no supplier", async () => {
+    const line = { medicine: "Benadryl", batch: "b1", expiry: "12/2090", packs: "3", free: "", rate: "80", discount: "", mrp: "110", salt: "Diphenhydramine", pack: "1", category: "Syrups" };
+    await expect(addShelfStock(staff, [line])).rejects.toThrow("Only the owner");
+    expect(await addShelfStock(owner, [line])).toEqual({ packs: 3 });
+    await addShelfStock(owner, [line]);
+    expect((await searchMedicines(owner, { q: "benadryl" })).rows[0]).toMatchObject({ unit: "bottle", quantity: 6 });
+    expect((await listDues(owner, "SUPPLIER")).total).toBe(0);
+    await expect(addShelfStock(owner, [{ ...line, expiry: "11/2090" }])).rejects.toMatchObject({ problems: [{ field: "expiry", message: "This batch is saved with 12/2090" }] });
+    expect(await checkBooks()).toEqual([]);
   });
 
   it("can be cancelled until its stock is sold", async () => {

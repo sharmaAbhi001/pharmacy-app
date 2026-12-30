@@ -10,11 +10,11 @@ import { PURCHASE_METHODS } from "@/lib/options";
 import { requireUser } from "@/server/auth/current-user";
 import { listPurchases } from "@/server/purchases/service";
 
-export const metadata: Metadata = { title: "Purchases" };
+export const metadata: Metadata = { title: "Supplier bills" };
 
 export default function PurchasesPage({ searchParams }: PageProps<"/admin/purchases">) {
   return (
-    <PageBody title="Purchases" actions={<LinkButton href="/admin/purchases/new">New purchase</LinkButton>}>
+    <PageBody title="Supplier bills" actions={<LinkButton href="/admin/purchases/new">Add stock</LinkButton>}>
       <Purchases searchParams={searchParams} />
     </PageBody>
   );
@@ -23,7 +23,7 @@ export default function PurchasesPage({ searchParams }: PageProps<"/admin/purcha
 async function Purchases({ searchParams }: Pick<PageProps<"/admin/purchases">, "searchParams">) {
   const user = await requireUser();
   const { rows, page, pages } = await listPurchases(user, pageNumber((await searchParams).page));
-  if (!rows.length) return <p className="border-t border-line py-5 text-lg">No purchases yet. Add the first bill from your supplier.</p>;
+  if (!rows.length) return <p className="border-t border-line py-5 text-lg">No supplier bills yet. Add stock with a supplier’s bill, and it shows here.</p>;
   return (
     <>
       <div className="table-box">

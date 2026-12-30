@@ -23,7 +23,7 @@ npm run dev
 
 Open http://localhost:3000/admin. If you already used Phase 1, keep your `.env` and run `npm run setup` once more. Your login stays the same.
 
-First steps in the app: Shop and licence, then Pharmacists, then Import stock (download the sample file there).
+First steps in the app: Shop and licence, then Pharmacists, then Add stock, or import the full stock list from a file (link at the bottom of Add stock).
 
 ## Commands
 

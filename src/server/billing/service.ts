@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { calculateBill, roundToRupee, shareOf } from "@/lib/bill-math";
 import { dayRange, expiryNow, formatExpiry } from "@/lib/dates";
+import { findNames } from "@/lib/search";
 import { PAY_KEYS, plural, type PayMethod } from "@/lib/options";
 import { parseId, type Actor } from "@/server/actor";
 import { Batch } from "@/server/db/models/batch";
@@ -10,7 +11,7 @@ import { Sale } from "@/server/db/models/sale";
 import { SaleReturn } from "@/server/db/models/sale-return";
 import { addToBalance, findOrCreateParty } from "@/server/dues/service";
 import { isDuplicate, UserError } from "@/server/errors";
-import { escapeRegex, keyOf } from "@/server/medicines/service";
+import { allNames, escapeRegex } from "@/server/medicines/service";
 import { costOf, recordMovements, takeFromBatch, type Movement } from "@/server/stock/service";
 
 const MAX_ITEMS = 100;
@@ -26,6 +27,7 @@ export type SellableMedicine = {
   gstRate: number;
   needsPrescription: boolean;
   sameSalt: boolean; // not what was typed, but has the same salt
+  isGuess: boolean; // the spelling is only similar, so a person has to pick it
   exactBarcode: boolean;
   batches: SellableBatch[];
 };
@@ -33,20 +35,12 @@ export type SellableMedicine = {
 // Finds medicines by name, salt or barcode, and adds others with the same salt,
 // so the counter can offer a substitute when something is out of stock.
 export async function searchToSell(actor: Actor, q: string): Promise<SellableMedicine[]> {
-  const words = keyOf(q).slice(0, 100).split(" ").filter(Boolean);
-  if (!words.length) return [];
+  if (!q.trim()) return [];
   const pharmacyId = actor.pharmacyId;
-  const hits = await Medicine.find({
-    pharmacyId,
-    $and: words.map((word) => ({ searchText: { $regex: escapeRegex(word) } })),
-  })
-    .sort({ brandKey: 1 })
-    .limit(60)
-    .lean();
-  // A name that starts with the typed text is almost always the one that is wanted.
-  const first = words.join(" ");
-  hits.sort((a, b) => Number(b.brandKey.startsWith(first)) - Number(a.brandKey.startsWith(first)));
-  const top = hits.slice(0, 12);
+  const found = findNames(q, await allNames(pharmacyId));
+  const best = found.ids.slice(0, 12);
+  const top = await Medicine.find({ pharmacyId, _id: { $in: best } }).lean();
+  top.sort((a, b) => best.indexOf(String(a._id)) - best.indexOf(String(b._id)));
   const others = await Medicine.find({
     pharmacyId,
     saltKey: { $in: top.map((m) => m.saltKey) },
@@ -74,7 +68,8 @@ export async function searchToSell(actor: Actor, q: string): Promise<SellableMed
     unitsPerPack: m.unitsPerPack,
     gstRate: m.gstRate,
     needsPrescription: m.needsPrescription,
-    sameSalt: !top.includes(m),
+    sameSalt: found.how === "salt" || !top.includes(m),
+    isGuess: found.how === "close",
     exactBarcode: m.barcode !== "" && m.barcode === q.trim(),
     batches: batches
       .filter((b) => b.medicineId.equals(m._id))

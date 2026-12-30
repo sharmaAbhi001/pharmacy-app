@@ -18,7 +18,7 @@ const SHOW = { all: "All medicines", available: "In stock", low: "Low or out of 
 
 export default function MedicinesPage({ searchParams }: PageProps<"/admin/medicines">) {
   return (
-    <PageBody title="Medicines" actions={<LinkButton href="/admin/medicines/new">Add medicine</LinkButton>}>
+    <PageBody title="Medicines" actions={<LinkButton href="/admin/purchases/new">Add stock</LinkButton>}>
       <Medicines searchParams={searchParams} />
     </PageBody>
   );
@@ -41,7 +41,7 @@ async function Medicines({ searchParams }: Pick<PageProps<"/admin/medicines">, "
         <p className="border-t border-line py-5 text-lg">
           {q || show !== "all"
             ? "No medicine matches this search."
-            : "No medicines yet. Add one, or import your stock file to add them all at once."}
+            : "No medicines yet. Press Add stock to put in the first one."}
         </p>
       ) : (
         <>

@@ -6,6 +6,7 @@ import { longDay, pathOf, siteText, type Lang } from "@/lib/site-text";
 import { getPopular, getSite, type PublicShop } from "@/server/public/service";
 import { siteUrl } from "@/server/site-url";
 import { addressOf, licencesOf, lineButton, mainButton, mapLink, pad, SiteShell, wide } from "./shell";
+import { SearchBox } from "./search-box";
 import { StockLabel } from "./stock-label";
 
 export async function HomePage({ lang }: { lang: Lang }) {
@@ -20,11 +21,11 @@ export async function HomePage({ lang }: { lang: Lang }) {
             <div className={`${wide} flex flex-wrap items-center gap-x-16 gap-y-10`}>
               <div className="min-w-0 grow basis-[480px] max-sm:basis-full">
                 <h1 className="max-w-[12em] text-[clamp(38px,5.4vw,66px)] leading-[1.06] [[lang=hi]_&]:leading-[1.25] font-bold tracking-tight text-balance">{t.heroTitle}</h1>
-                <Form action={pathOf(lang, "medicines")} className="mt-7 flex flex-wrap gap-2.5 rounded-xl bg-white p-2.5">
-                  <label className="flex grow basis-60 flex-col px-2.5 py-1 text-[15px] leading-tight text-muted">
-                    {t.searchLabel}
-                    <input name="q" type="search" placeholder={t.searchHint} className="w-full bg-transparent pt-1 text-xl font-medium text-ink outline-offset-4" />
-                  </label>
+                <Form action={pathOf(lang, "medicines")} className="relative mt-7 flex flex-wrap gap-2.5 rounded-xl bg-white p-2.5">
+                  <div className="grow basis-60 px-2.5 py-1">
+                    <p aria-hidden="true" className="pb-1 text-[15px] leading-tight text-muted">{t.searchLabel}</p>
+                    <SearchBox lang={lang} className="w-full bg-transparent text-xl font-medium text-ink outline-offset-2" />
+                  </div>
                   <button type="submit" className="min-h-14 cursor-pointer rounded-[7px] bg-[#f2b632] px-7 text-lg font-bold text-[#2b1f00] hover:bg-[#ffc94f] max-sm:w-full">
                     {t.search}
                   </button>

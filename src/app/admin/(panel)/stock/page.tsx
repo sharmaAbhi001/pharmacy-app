@@ -9,13 +9,13 @@ import { orNotFound } from "@/server/or-not-found";
 import { listBatches, type BatchTab } from "@/server/stock/service";
 import { BatchTable } from "./batch-table";
 
-export const metadata: Metadata = { title: "Stock by batch" };
+export const metadata: Metadata = { title: "Batches and expiry" };
 
 const TABS: Record<BatchTab, string> = { all: "All batches", soon: "Expires soon", expired: "Expired" };
 
 export default function StockPage({ searchParams }: PageProps<"/admin/stock">) {
   return (
-    <PageBody title="Stock by batch" actions={<LinkButton href="/admin/purchases/new">New purchase</LinkButton>}>
+    <PageBody title="Batches and expiry" actions={<LinkButton href="/admin/purchases/new">Add stock</LinkButton>}>
       <Stock searchParams={searchParams} />
     </PageBody>
   );
@@ -49,7 +49,7 @@ async function Stock({ searchParams }: Pick<PageProps<"/admin/stock">, "searchPa
       {medicine && <p className="mb-4 text-lg font-semibold">Every batch of {medicine.brand}</p>}
       {rows.length === 0 ? (
         <p className="border-t border-line py-5 text-lg">
-          {tab === "all" ? "No stock here yet. Add a purchase, or import your stock file." : "No batches here."}
+          {tab === "all" ? "No stock here yet. Add stock first." : "No batches here."}
         </p>
       ) : (
         <BatchTable rows={rows} canAdjust={user.role === "OWNER"} />

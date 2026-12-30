@@ -2,6 +2,7 @@ import type { PipelineStage } from "mongoose";
 import { z } from "zod";
 import { expiryNow } from "@/lib/dates";
 import { CATEGORIES, GST_RATES, UNITS } from "@/lib/options";
+import { findNames, type Found, type Name } from "@/lib/search";
 import { oid, parseId, type Actor } from "@/server/actor";
 import { Batch } from "@/server/db/models/batch";
 import { Medicine } from "@/server/db/models/medicine";
@@ -12,6 +13,13 @@ export const searchTextOf = (m: { brand: string; salt: string; maker?: string; b
   keyOf([m.brand, m.salt, m.maker, m.barcode].filter(Boolean).join(" "));
 // Without this, a search for "." or "(" would be read as a pattern.
 export const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// A shop has a few thousand names, so they are compared here and not in the database.
+// That is what makes it possible to forgive a spelling mistake.
+export async function allNames(pharmacyId: string, onlyListed = false): Promise<Name[]> {
+  const rows = await Medicine.find({ pharmacyId, ...(onlyListed && { isListed: true }) }).select("brand salt searchText").lean();
+  return rows.map((m) => ({ id: String(m._id), brand: m.brand, salt: m.salt, text: m.searchText }));
+}
 
 const text = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer.`);
 const wholeNumber = (min: number, max: number) =>
@@ -55,6 +63,7 @@ export type MedicineFilter = {
   page?: number;
   ids?: string[];
   limit?: number;
+  names?: Name[]; // to search in, when they are already at hand
 };
 
 // Adds the stock that can be sold today to each medicine. Expired batches do not count.
@@ -85,11 +94,12 @@ function withStock(): PipelineStage[] {
 
 export async function searchMedicines(actor: Pick<Actor, "pharmacyId">, filter: MedicineFilter) {
   const match: Record<string, unknown> = { pharmacyId: oid(actor.pharmacyId) };
-  const words = keyOf(filter.q ?? "").slice(0, 100).split(" ").filter(Boolean);
-  if (words.length) match.$and = words.map((word) => ({ searchText: { $regex: escapeRegex(word) } }));
+  const q = (filter.q ?? "").trim();
+  const found: Found | null = q ? findNames(q, filter.names ?? (await allNames(actor.pharmacyId, filter.onlyListed))) : null;
   if (filter.category) match.category = filter.category;
   if (filter.onlyListed) match.isListed = true;
-  if (filter.ids) match._id = { $in: filter.ids.map(oid) };
+  const ids = (found?.ids ?? filter.ids)?.map(oid);
+  if (ids) match._id = { $in: ids };
 
   const byStock: PipelineStage[] = [];
   if (filter.show === "available") byStock.push({ $match: { quantity: { $gt: 0 } } });
@@ -98,7 +108,9 @@ export async function searchMedicines(actor: Pick<Actor, "pharmacyId">, filter: 
   const limit = filter.limit ?? PAGE_SIZE;
   const page = Math.max(1, filter.page ?? 1);
   const cut: PipelineStage.FacetPipelineStage[] = [{ $skip: (page - 1) * limit }, { $limit: limit }];
-  const sort: PipelineStage = { $sort: filter.show === "low" ? { quantity: 1, brandKey: 1 } : { brandKey: 1 } };
+  // Search results keep the order of the best match.
+  const place: PipelineStage[] = found ? [{ $set: { place: { $indexOfArray: [ids, "$_id"] } } }] : [];
+  const sort: PipelineStage = { $sort: found ? { place: 1 } : filter.show === "low" ? { quantity: 1, brandKey: 1 } : { brandKey: 1 } };
 
   // Stock is only needed for the page on screen, unless the filter itself needs it.
   const [result] = byStock.length
@@ -106,11 +118,13 @@ export async function searchMedicines(actor: Pick<Actor, "pharmacyId">, filter: 
         { $match: match },
         ...withStock(),
         ...byStock,
+        ...place,
         sort,
         { $facet: { rows: cut, count: [{ $count: "n" }] } },
       ])
     : await Medicine.aggregate([
         { $match: match },
+        ...place,
         sort,
         {
           $facet: {
@@ -120,7 +134,7 @@ export async function searchMedicines(actor: Pick<Actor, "pharmacyId">, filter: 
         },
       ]);
   const total: number = result.count[0]?.n ?? 0;
-  return { rows: result.rows.map(toRow) as MedicineRow[], total, page, pages: Math.max(1, Math.ceil(total / limit)) };
+  return { rows: result.rows.map(toRow) as MedicineRow[], total, page, pages: Math.max(1, Math.ceil(total / limit)), how: found?.how ?? "exact", salt: found?.salt ?? "" };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- aggregation results have no type
@@ -189,5 +203,5 @@ export async function saveMedicine(actor: Actor, id: string | null, details: Med
 // For the purchase form, where the name is picked from a list.
 export async function medicineNames(actor: Actor) {
   const rows = await Medicine.find({ pharmacyId: actor.pharmacyId }).sort({ brandKey: 1 }).lean();
-  return rows.map((m) => ({ brand: m.brand, unit: m.unit, unitsPerPack: m.unitsPerPack, gstRate: m.gstRate }));
+  return rows.map((m) => ({ brand: m.brand, salt: m.salt, unit: m.unit, unitsPerPack: m.unitsPerPack, gstRate: m.gstRate }));
 }

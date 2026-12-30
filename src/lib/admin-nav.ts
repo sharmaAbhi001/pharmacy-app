@@ -9,14 +9,14 @@ export type NavItem = {
 const GROUPS: NavItem[][] = [
   [{ label: "Dashboard", href: "/admin" }],
   [
-    { label: "New bill", href: "/admin/billing" },
+    { label: "Sell medicine", href: "/admin/billing" },
     { label: "Bills", href: "/admin/bills" },
   ],
   [
+    { label: "Add stock", href: "/admin/purchases/new" },
     { label: "Medicines", href: "/admin/medicines" },
-    { label: "Stock by batch", href: "/admin/stock" },
-    { label: "Purchases", href: "/admin/purchases" },
-    { label: "Import stock", href: "/admin/import", ownerOnly: true },
+    { label: "Batches and expiry", href: "/admin/stock" },
+    { label: "Supplier bills", href: "/admin/purchases" },
   ],
   [
     { label: "Dues", href: "/admin/dues" },
@@ -30,9 +30,12 @@ const GROUPS: NavItem[][] = [
   ],
 ];
 
-// /admin/bills/123 marks Bills in the menu.
+// /admin/bills/123 marks Bills in the menu. Pages that belong to another item are named here.
+const BELONGS: Record<string, string> = { "/admin/import": "/admin/purchases/new" };
 export function isActive(pathname: string, href: string) {
-  return href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const path = BELONGS[pathname] ?? pathname;
+  if (path === href) return true;
+  return href !== "/admin" && path !== "/admin/purchases/new" && path.startsWith(`${href}/`);
 }
 
 // This only decides what the menu shows. Each page and action checks the role itself.

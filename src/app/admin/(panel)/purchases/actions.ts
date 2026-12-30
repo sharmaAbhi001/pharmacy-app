@@ -2,16 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth/current-user";
-import { cancelPurchase, PurchaseError, savePurchase, type PurchaseInput, type PurchaseRow, type RowProblem } from "@/server/purchases/service";
+import { addShelfStock, cancelPurchase, PurchaseError, savePurchase, type PurchaseInput, type PurchaseRow, type RowProblem } from "@/server/purchases/service";
 import { runAction } from "@/server/run-action";
 import type { FormState } from "@/lib/form-state";
 
 export type PurchaseResult = FormState & { problems?: RowProblem[] };
 
-const FIELDS: (keyof PurchaseRow)[] = ["medicine", "batch", "expiry", "packs", "free", "rate", "discount", "mrp"];
+const FIELDS: (keyof PurchaseRow)[] = ["medicine", "batch", "expiry", "packs", "free", "rate", "discount", "mrp", "salt", "pack", "category", "prescription"];
+const stockAdded = (packs: number) => `Saved. ${packs === 1 ? "1 pack" : `${packs} packs`} added to stock.`;
 const text = (value: unknown) => (typeof value === "string" ? value.slice(0, 200) : "");
 
-export async function addPurchase(input: PurchaseInput): Promise<PurchaseResult> {
+// With "isShelf" there is no supplier bill, only stock that the shop already has.
+export async function addStock(input: PurchaseInput, isShelf: boolean): Promise<PurchaseResult> {
   const user = await requireUser();
   const rows = (Array.isArray(input?.rows) ? input.rows : []).map(
     (row) => Object.fromEntries(FIELDS.map((f) => [f, text(row?.[f])])) as PurchaseRow,
@@ -19,6 +21,7 @@ export async function addPurchase(input: PurchaseInput): Promise<PurchaseResult>
   let problems: RowProblem[] | undefined;
   const result = await runAction(async () => {
     try {
+      if (isShelf === true) return stockAdded((await addShelfStock(user, rows)).packs);
       const saved = await savePurchase(user, {
         supplier: text(input.supplier),
         billNo: text(input.billNo),
@@ -26,7 +29,7 @@ export async function addPurchase(input: PurchaseInput): Promise<PurchaseResult>
         method: input.method,
         rows,
       });
-      return `Purchase saved. ${saved.packs === 1 ? "1 pack" : `${saved.packs} packs`} added to stock.`;
+      return stockAdded(saved.packs);
     } catch (error) {
       if (error instanceof PurchaseError) problems = error.problems;
       throw error;

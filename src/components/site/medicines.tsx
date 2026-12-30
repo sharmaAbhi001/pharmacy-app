@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { MedicineName } from "@/components/medicine-name";
@@ -9,6 +10,8 @@ import { CATEGORIES } from "@/lib/options";
 import { longDay, pathOf, siteText, type Lang } from "@/lib/site-text";
 import { getSite, searchPublic, type PublicShop } from "@/server/public/service";
 import { mainButton, SiteBody, SiteShell, SiteTitle } from "./shell";
+import { AutoSubmit } from "./auto-submit";
+import { SearchBox } from "./search-box";
 import { StockLabel } from "./stock-label";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -41,7 +44,7 @@ async function Results({ lang, shop, searchParams }: { lang: Lang; shop: PublicS
   const q = typeof params.q === "string" ? params.q.slice(0, 100) : "";
   const type = CATEGORIES.find((c) => c === params.type);
   const only = params.only === "1";
-  const { rows, page, pages } = await searchPublic(shop, { q, category: type, show: only ? "available" : "all", page: pageNumber(params.page) });
+  const { rows, page, pages, how, salt } = await searchPublic(shop, { q, category: type, show: only ? "available" : "all", page: pageNumber(params.page) });
   const path = pathOf(lang, "medicines");
   const hospital = shop.showHospitalPrices;
   const hasPrice = rows.some((m) => m.mrp !== null);
@@ -50,28 +53,34 @@ async function Results({ lang, shop, searchParams }: { lang: Lang; shop: PublicS
     <>
       {/* The key makes the form show the new search after the page changes. */}
       <Form key={`${q}|${type}|${only}`} action={path} className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-3">
-        <label className="flex grow-[3] basis-72 flex-col gap-1 font-semibold">
-          {t.searchLabel}
-          <input name="q" type="search" defaultValue={q} placeholder={t.searchHint} className={`${box} text-lg`} />
-        </label>
-        <label className="flex grow basis-44 flex-col gap-1 font-semibold">
-          {t.type}
-          <select name="type" defaultValue={type ?? ""} className={box}>
-            <option value="">{t.allTypes}</option>
-            {CATEGORIES.map((c) => <option key={c} lang="en">{c}</option>)}
-          </select>
-        </label>
-        <label className="flex min-h-13 cursor-pointer items-center gap-2.5 font-semibold">
-          <input type="checkbox" name="only" value="1" defaultChecked={only} className="size-[22px] accent-leaf" />
-          {t.onlyAvailable}
-        </label>
+        <div className="relative flex grow-[3] basis-72 flex-col gap-1">
+          <p aria-hidden="true" className="font-semibold">{t.searchLabel}</p>
+          <SearchBox lang={lang} start={q} className={`${box} text-lg`} />
+        </div>
         <button type="submit" className={`${mainButton} cursor-pointer max-sm:w-full`}>{t.search}</button>
+        <AutoSubmit className="flex grow flex-wrap items-end gap-x-4 gap-y-3">
+          <label className="flex grow basis-44 flex-col gap-1 font-semibold">
+            {t.type}
+            <select name="type" defaultValue={type ?? ""} className={box}>
+              <option value="">{t.allTypes}</option>
+              {CATEGORIES.map((c) => <option key={c} lang="en">{c}</option>)}
+            </select>
+          </label>
+          <label className="flex min-h-13 cursor-pointer items-center gap-2.5 font-semibold">
+            <input type="checkbox" name="only" value="1" defaultChecked={only} className="size-[22px] accent-leaf" />
+            {t.onlyAvailable}
+          </label>
+        </AutoSubmit>
       </Form>
+      {rows.length > 0 && how !== "exact" && <p role="status" className="mt-6 rounded-xl bg-mist px-5 py-3.5 font-semibold">{t.guess[how](q, salt)}</p>}
       {!rows.length ? (
         <div className="py-8">
           <p className="text-xl font-semibold">{q || type || only ? t.noMatch : t.noMedicines}</p>
           {(q || type || only) && <p className="mt-2">{t.noMatchHelp}</p>}
-          {shop.phone && <a href={`tel:+91${shop.phone}`} className={`${mainButton} mt-5`}>{t.call}</a>}
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {shop.phone && <a href={`tel:+91${shop.phone}`} className={mainButton}>{t.call}</a>}
+            {(q || type || only) && <Link href={path} className="py-2.5 font-semibold text-leaf underline">{t.clearSearch}</Link>}
+          </div>
         </div>
       ) : (
         <div className="table-box mt-6">

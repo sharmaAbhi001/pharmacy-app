@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { parseExpiry } from "@/lib/dates";
 import { IMPORT_FIELDS, type ImportField, type ImportRow } from "@/lib/import-columns";
 import { parseMoney } from "@/lib/money";
-import { CATEGORIES, GST_RATES, UNITS } from "@/lib/options";
+import { CATEGORIES, GST_RATES, packSize, UNITS } from "@/lib/options";
 import { onlyOwner, oid, type Actor } from "@/server/actor";
 import { Batch } from "@/server/db/models/batch";
 import { Medicine } from "@/server/db/models/medicine";
@@ -78,9 +78,7 @@ function parseRows(rows: ImportRow[], existing: Existing, inPacks: boolean) {
     const mrp = parseMoney(row.mrp);
     if (!mrp) fail("mrp", "Add the MRP of one pack");
 
-    // Reads 15, 15's, 15 tablets and 10x15. Something like "100 ml" is not a count, so it is refused.
-    const packText = row.pack.match(/^(?:\d+\s*[x*]\s*)?(\d+)\s*(?:['’]?s|tab\w*|cap\w*)?$/i)?.[1] ?? "";
-    let unitsPerPack = Number(packText);
+    let unitsPerPack = packSize(row.pack);
     if (known) {
       if (row.pack && unitsPerPack !== known.unitsPerPack) fail("pack", `This medicine has ${known.unitsPerPack} in a pack`);
       unitsPerPack = known.unitsPerPack;

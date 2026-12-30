@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Bills" };
 
 export default function BillsPage({ searchParams }: PageProps<"/admin/bills">) {
   return (
-    <PageBody title="Bills" actions={<LinkButton href="/admin/billing">New bill</LinkButton>}>
+    <PageBody title="Bills" actions={<LinkButton href="/admin/billing">Sell medicine</LinkButton>}>
       <Bills searchParams={searchParams} />
     </PageBody>
   );

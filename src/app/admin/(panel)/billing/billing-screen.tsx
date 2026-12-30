@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MedicineName } from "@/components/medicine-name";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Field } from "@/components/ui/field";
 import { calculateBill, lineAmount } from "@/lib/bill-math";
 import { formatExpiry } from "@/lib/dates";
 import { formatMoney, parseMoney } from "@/lib/money";
-import { PAY_KEYS, PAY_METHODS, type PayMethod } from "@/lib/options";
+import { PAY_KEYS, PAY_METHODS, plural, type PayMethod } from "@/lib/options";
 import type { SellableMedicine } from "@/server/billing/service";
 import { saveBill } from "./actions";
 import { findMedicines, useSearch } from "./use-search";
@@ -80,9 +81,12 @@ export function BillingScreen() {
     if (!q) return;
     try {
       const rows = search?.q === q && !search.failed ? search.rows : await findMedicines(q);
-      const match = rows.find((m) => m.exactBarcode) ?? rows.find((m) => !m.sameSalt && m.batches.length) ?? null;
+      const match = rows.find((m) => m.exactBarcode) ?? rows.find((m) => !m.sameSalt && !m.isGuess && m.batches.length) ?? null;
       if (match?.batches.length) add(match);
-      else setError(rows.length ? "This medicine is out of stock." : "No medicine matches this search.");
+      else {
+        const exact = rows.some((m) => !m.sameSalt && !m.isGuess);
+        setError(exact ? "This medicine is out of stock." : rows.length ? "No exact match. Pick the right one from the list." : "No medicine matches this search.");
+      }
     } catch {
       setError("The search did not work. Check your internet connection.");
     }
@@ -176,7 +180,7 @@ export function BillingScreen() {
       <div className="flex flex-col items-start gap-7 xl:flex-row">
         <div className="w-full min-w-0 grow">
           <label htmlFor="find" className="font-semibold">
-            Scan barcode or type a medicine or salt name
+            Type or scan a medicine, then tap it
           </label>
           <input
             id="find"
@@ -196,6 +200,7 @@ export function BillingScreen() {
             }}
             className="mt-1 min-h-14 w-full rounded-[7px] border-2 border-leaf bg-white px-3.5 text-xl"
           />
+          {search && search.rows[0]?.isGuess && <p className="mt-2 font-semibold">No exact match. These names are close, so check before you pick.</p>}
           {search && (
             <ul aria-label="Search results" className="mt-1.5 overflow-hidden rounded-lg border border-edge">
               {search.rows.map((m) => (
@@ -227,48 +232,37 @@ export function BillingScreen() {
             </ul>
           )}
 
+          {error && !bill.lines.length && <p role="alert" className="mt-3 font-semibold text-danger">{error}</p>}
           {bill.lines.length > 0 ? (
-            <div className="table-box mt-5">
-              <table className="table min-w-[600px]">
-                <thead>
-                  <tr>
-                    <th scope="col">Medicine</th>
-                    <th scope="col">Batch and expiry</th>
-                    <th scope="col">Quantity</th>
-                    <th scope="col" className="num">Amount</th>
-                    <th scope="col"><span className="sr-only">Remove</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bill.lines.map((line, index) => {
-                    const { medicine } = line;
-                    const batch = batchOf(line);
-                    const problem = problemOf(line);
-                    const taken = bill.lines.filter((l) => l !== line).map((l) => l.batchId);
-                    return (
-                      <tr key={line.batchId}>
-                        <th scope="row" className="font-normal">
-                          <MedicineName
-                            brand={medicine.brand}
-                            detail={`${formatMoney(lineAmount(batch.mrp, medicine.unitsPerPack, 1))} per ${medicine.unit}`}
-                            needsPrescription={medicine.needsPrescription}
-                          />
-                        </th>
-                        <td>
-                          <select
-                            aria-label={`Batch of ${medicine.brand}`}
-                            value={line.batchId}
-                            onChange={(e) => setLine(index, { batchId: e.target.value })}
-                            className="min-h-11 w-full min-w-28 rounded-[7px] border border-edge bg-white px-2"
-                          >
-                            {medicine.batches.filter((b) => !taken.includes(b.id)).map((b) => (
-                              <option key={b.id} value={b.id}>{b.batchNo}</option>
-                            ))}
-                          </select>
-                          <p className="mt-1 text-[15px] whitespace-nowrap text-muted">Expires {formatExpiry(batch.expiry)}</p>
-                        </td>
-                        <td>
+            <ul className="mt-5 flex flex-col">
+              {bill.lines.map((line, index) => {
+                const { medicine } = line;
+                const batch = batchOf(line);
+                const problem = problemOf(line);
+                const taken = bill.lines.filter((l) => l !== line).map((l) => l.batchId);
+                const batches = medicine.batches.filter((b) => !taken.includes(b.id));
+                const qty = wholeQty(line.qty);
+                const step = medicine.unitsPerPack;
+                const word = step > 1 ? "strip" : medicine.unit;
+                return (
+                  <li key={line.batchId} className="border-t border-line py-4 last:border-b">
+                    <div className="flex items-start justify-between gap-3">
+                      <MedicineName
+                        brand={medicine.brand}
+                        detail={step > 1 ? `${formatMoney(batch.mrp)} for a strip of ${step}, ${formatMoney(lineAmount(batch.mrp, step, 1))} each` : `${formatMoney(batch.mrp)} per ${medicine.unit}`}
+                        needsPrescription={medicine.needsPrescription}
+                      />
+                      <p className="shrink-0 text-xl font-bold">{formatMoney(sums.items[index].gross)}</p>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-3">
+                      <div>
+                        <label htmlFor={`qty-${line.batchId}`} className="text-[15px] font-semibold">
+                          How many {medicine.unit}s
+                        </label>
+                        <div className="mt-1 flex">
+                          <StepButton label={`One ${word} less of ${medicine.brand}`} sign="−" disabled={qty <= step} onClick={() => setLine(index, { qty: String(qty - step) })} className="rounded-l-[7px]" />
                           <input
+                            id={`qty-${line.batchId}`}
                             aria-label={`Quantity of ${medicine.brand}`}
                             aria-invalid={problem ? true : undefined}
                             inputMode="numeric"
@@ -280,37 +274,52 @@ export function BillingScreen() {
                               e.preventDefault();
                               searchBox.current?.focus();
                             }}
-                            className={`min-h-11 w-24 rounded-[7px] border bg-white px-2.5 ${problem ? "border-2 border-danger" : "border-edge"}`}
+                            className={`min-h-12 w-20 border-y-[1.5px] bg-white px-2 text-center text-lg font-semibold ${problem ? "border-danger" : "border-leaf"}`}
                           />
-                          <p className={`mt-1 text-[15px] whitespace-nowrap ${problem ? "font-semibold text-danger" : "text-muted"}`}>
-                            {problem || `of ${batch.quantity}`}
-                          </p>
-                        </td>
-                        <td className="num font-semibold">{formatMoney(sums.items[index].gross)}</td>
-                        <td>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${medicine.brand}`}
-                            onClick={() => change({ lines: bill.lines.filter((l) => l !== line) })}
-                            className="flex size-11 cursor-pointer items-center justify-center rounded-[7px] text-danger hover:bg-danger-bg"
+                          <StepButton label={`One ${word} more of ${medicine.brand}`} sign="+" disabled={qty >= batch.quantity} onClick={() => setLine(index, { qty: String(Math.min(batch.quantity, qty + step)) })} className="rounded-r-[7px]" />
+                        </div>
+                      </div>
+                      <p className={`pb-3 ${problem ? "font-semibold text-danger" : ""}`}>{problem || (step > 1 ? inStrips(qty, step, medicine.unit) : `${batch.quantity} in stock`)}</p>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-5">
+                      <div className="flex flex-wrap items-center gap-x-2 text-[15px] text-muted">
+                        {batches.length > 1 ? (
+                          <select
+                            aria-label={`Batch of ${medicine.brand}`}
+                            value={line.batchId}
+                            onChange={(e) => setLine(index, { batchId: e.target.value })}
+                            className="min-h-11 rounded-[7px] border border-edge bg-white px-2 text-ink"
                           >
-                            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                            {batches.map((b) => (
+                              <option key={b.id} value={b.id}>Batch {b.batchNo}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>Batch {batch.batchNo}</span>
+                        )}
+                        <span>Expires {formatExpiry(batch.expiry)}</span>
+                      </div>
+                      <button type="button" aria-label={`Remove ${medicine.brand}`} onClick={() => change({ lines: bill.lines.filter((l) => l !== line) })} className="min-h-11 cursor-pointer font-semibold text-danger underline">
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            !saved && <p className="mt-5 text-lg">Search for a medicine above to start this bill.</p>
+            !saved && !query.trim() && <ol className="mt-6 flex max-w-[60ch] list-decimal flex-col gap-2 pl-6 text-lg">
+              <li>Type the first letters of the name above and tap the medicine.</li>
+              <li>Set how many tablets or strips.</li>
+              <li>Choose how the customer pays and press Save bill.</li>
+              <li className="list-none text-base text-muted">Medicine not found? <Link href="/admin/purchases/new" className="font-semibold text-leaf underline">Add stock</Link> first, then sell it here.</li>
+            </ol>
           )}
           <p className="mt-4 text-[15px] text-muted">The batch that expires first is chosen for you. Expired batches cannot be billed.</p>
           <p className="mt-1 hidden text-[15px] text-muted lg:block">Keys: F2 search, Enter adds the first result, F4 changes the payment, F9 saves.</p>
         </div>
 
-        <form
+        {bill.lines.length > 0 && <form
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -318,13 +327,12 @@ export function BillingScreen() {
           }}
           className="flex w-full flex-col gap-3.5 rounded-xl bg-mist p-6 xl:w-[330px] xl:shrink-0"
         >
-          <Field label="Customer name" autoComplete="off" placeholder="Walk-in customer" value={bill.customerName} onChange={(e) => change({ customerName: e.target.value })} />
+          <Field label={bill.method === "DUE" ? "Customer name" : "Customer name (optional)"} autoComplete="off" value={bill.customerName} onChange={(e) => change({ customerName: e.target.value })} />
           <Field
-            label="Phone"
+            label={bill.method === "DUE" ? "Phone" : "Phone (optional)"}
             type="tel"
             autoComplete="off"
-            hint={bill.method === "DUE" ? undefined : "Needed only to pay later"}
-            value={bill.customerPhone}
+                        value={bill.customerPhone}
             onChange={(e) => change({ customerPhone: e.target.value })}
           />
           {needsDoctor && (
@@ -370,11 +378,24 @@ export function BillingScreen() {
           <Button type="submit" disabled={pending} className="min-h-14 text-lg">
             {pending ? "Saving" : "Save bill"}
           </Button>
-        </form>
+        </form>}
       </div>
     </>
   );
 }
+
+// 35 tablets in strips of 15: "2 strips and 5 tablets"
+function inStrips(qty: number, step: number, unit: string) {
+  const strips = Math.floor(qty / step);
+  const loose = qty % step;
+  return [strips && plural(strips, "strip"), loose && plural(loose, unit)].filter(Boolean).join(" and ");
+}
+
+const StepButton = ({ label, sign, className, ...props }: { label: string; sign: string; className: string; disabled: boolean; onClick: () => void }) => (
+  <button type="button" aria-label={label} {...props} className={`size-12 cursor-pointer border-[1.5px] border-leaf bg-white text-2xl leading-none font-semibold text-leaf hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50 ${className}`}>
+    {sign}
+  </button>
+);
 
 const Row = ({ name, value }: { name: string; value: string }) => (
   <div className="flex justify-between py-0.5">
