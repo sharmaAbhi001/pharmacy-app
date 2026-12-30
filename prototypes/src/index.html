@@ -18,7 +18,7 @@ h2{font-size:22px;line-height:1.15}li p{font-size:16px;line-height:1.4;margin:3p
 <ul id="l"></ul></main>
 <div class="kit-say" id="s" role="status"></div>
 <script>
-const T=[["hospital","City hospital","Big hospital with many departments","#bcd6ff","woman"],["pharmacy","Pharmacy shop","Medical store with online bag","#bfe5d1","woman_ok"],["mother","Mother and child","Maternity and children hospital","#ffc4d2","mother"],["emergency","Emergency centre","Trauma and heart hospital","#1c4f8a","man_glasses"],["clinic","Clinic and lab","OPD, doctor and blood tests","#cbc3ff","man_blue"];
+const T=[["hospital","City hospital","Big hospital with many departments","#bcd6ff","woman"],["pharmacy","Pharmacy shop","Medical store with online bag","#bfe5d1","woman_ok"],["mother","Mother and child","Maternity and children hospital","#ffc4d2","mother"],["emergency","Emergency centre","Trauma and heart hospital","#1c4f8a","man_glasses"],["clinic","Clinic and lab","OPD, doctor and blood tests","#cbc3ff","man_blue"]];
 const f=document.getElementById("f"),l=document.getElementById("l");try{Object.entries(JSON.parse(localStorage.getItem("h")||"{}")).forEach(([k,v])=>{if(f[k])f.elements[k].value=v})}catch{}
 const link=(k)=>{const p=new URLSearchParams([...new FormData(f)].filter(([,v])=>v.trim()));return `${location.origin}/${k}/${p.size?"?"+p:""}`};
 l.innerHTML=T.map(t=>`<li><i style="background:${t[3]}"><img src="/shared/people/${t[4]}.webp" alt=""></i><div><h2>${t[1]}</h2><p>${t[2]}</p><div class="a"><a data-k="${t[0]}" target="_blank" rel="noopener">Open</a><button data-s="${t[0]}">Share link</button></div></div></li>`).join("");
